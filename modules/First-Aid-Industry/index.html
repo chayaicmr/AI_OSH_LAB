@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Evidence-Based First Aid Guidelines</title>
+
+  <!-- PWA Meta Tags -->
+  <meta name="description" content="Evidence-based first aid guidelines for common medical emergencies at workplace">
+  <meta name="theme-color" content="#dc143c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="First Aid">
+
+  <!-- App Icons -->
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
+
+  <!-- Web App Manifest -->
+  <link rel="manifest" href="manifest.json">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div class="header-controls">
+    <div class="bhashini-plugin-container"></div>
+    <button id="emergencyBtn" onclick="dialEmergency()">🚨 112</button>
+  </div>
+
+  <header id="mainHeader">
+    <h1 id="mainTitle">Evidence-Based Guidelines of First Aid for Common Medical Emergencies at Workplace</h1>
+  </header>
+
+
+  <div id="mainSearch" class="search-container">
+    <div class="search-wrapper">
+      <input type="text" id="searchInput" placeholder="Search for first aid topics" oninput="searchCards()">
+    </div>
+  </div>
+
+  <main id="tilesContainer" class="tiles-grid"></main>
+
+  <!-- Detail View Container -->
+  <div id="detailsHeader" class="hidden" style="text-align: center; margin-bottom: 2rem;">
+    <button id="backBtn" onclick="goBack()" class="back-button">← Back to Previous Page</button>
+  </div>
+  <main id="cardsContainer" class="hidden"></main>
+  <footer id="footerSection"></footer>
+
+  <script src="script.js"></script>
+  <!-- Bhashini Translation Plugin -->
+  <script src="https://translation-plugin.bhashini.co.in/v3/website_translation_utility.js"></script>
+</body>
+
+</html>

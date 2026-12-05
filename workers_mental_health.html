@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workers Mental Health Self-Check | AI OHS Innovation Lab — AIIHPH, Kolkata</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --saffron: #ff9933;
+      --india-white: #ffffff;
+      --india-green: #138808;
+      --navy-mid: #0c234b;
+      --gold: #eab308;
+
+      /* Pink & Blue Watercolor Palette (Default Day / Soft Watercolor Paper) */
+      --wc-pink-soft: #fce7f3;
+      --wc-pink: #ec4899;
+      --wc-pink-deep: #be185d;
+      --wc-blue-soft: #e0f2fe;
+      --wc-blue: #0ea5e9;
+      --wc-blue-deep: #0369a1;
+      --wc-blend-grad: linear-gradient(135deg, #ec4899 0%, #8b5cf6 48%, #0ea5e9 100%);
+      --wc-soft-grad: linear-gradient(135deg, rgba(252, 231, 243, 0.9) 0%, rgba(224, 242, 254, 0.92) 100%);
+
+      --page-bg:
+        radial-gradient(ellipse 65% 55% at 8% 12%, rgba(244, 114, 182, 0.24), transparent 60%),
+        radial-gradient(ellipse 60% 50% at 92% 16%, rgba(56, 189, 248, 0.25), transparent 60%),
+        radial-gradient(ellipse 55% 50% at 18% 85%, rgba(125, 211, 252, 0.22), transparent 60%),
+        radial-gradient(ellipse 60% 55% at 86% 88%, rgba(249, 168, 212, 0.24), transparent 60%),
+        linear-gradient(160deg, #fff9fc 0%, #f5f9ff 52%, #fdf4fa 100%);
+
+      --utility-bg: rgba(255, 250, 253, 0.92);
+      --utility-border: rgba(236, 72, 153, 0.18);
+      --utility-text: #1e293b;
+      --control-bg: #ffffff;
+      --control-border: rgba(14, 165, 233, 0.28);
+      --select-bg: #ffffff;
+      --select-text: #0f172a;
+      --eyebrow-color: #9d174d;
+
+      --text-main: #0f172a;
+      --text-secondary: #1e293b;
+      --text-muted: #475569;
+
+      --card-bg: rgba(255, 255, 255, 0.86);
+      --card-border: rgba(14, 165, 233, 0.2);
+      --card-shadow: 0 18px 44px rgba(15, 23, 42, 0.08), 0 2px 10px rgba(236, 72, 153, 0.06);
+      --card-active-border: #ec4899;
+
+      --option-bg: rgba(255, 255, 255, 0.92);
+      --option-border: rgba(148, 163, 184, 0.35);
+      --option-hover: rgba(224, 242, 254, 0.72);
+      --option-checked-bg: linear-gradient(135deg, rgba(252, 231, 243, 0.95), rgba(224, 242, 254, 0.95));
+      --option-checked-border: #ec4899;
+
+      --crisis-bg: linear-gradient(135deg, rgba(255, 241, 246, 0.96) 0%, rgba(239, 246, 255, 0.96) 100%);
+      --crisis-border: rgba(219, 39, 119, 0.42);
+      --crisis-title: #9d174d;
+
+      --footer-bg: rgba(248, 250, 252, 0.9);
+      --footer-border: rgba(14, 165, 233, 0.18);
+      --footer-text: #475569;
+      --footer-strong: #0f172a;
+    }
+
+    html[data-theme="night"] {
+      --page-bg:
+        radial-gradient(ellipse 65% 55% at 10% 15%, rgba(236, 72, 153, 0.2), transparent 58%),
+        radial-gradient(ellipse 60% 50% at 88% 18%, rgba(56, 189, 248, 0.22), transparent 58%),
+        radial-gradient(ellipse 55% 50% at 22% 88%, rgba(14, 165, 233, 0.16), transparent 60%),
+        radial-gradient(ellipse 60% 55% at 84% 85%, rgba(244, 114, 182, 0.16), transparent 60%),
+        linear-gradient(155deg, #0b132b 0%, #161b38 50%, #0d1b35 100%);
+
+      --utility-bg: rgba(11, 19, 43, 0.9);
+      --utility-border: rgba(244, 114, 182, 0.25);
+      --utility-text: #f1f5f9;
+      --control-bg: rgba(255, 255, 255, 0.08);
+      --control-border: rgba(125, 211, 252, 0.3);
+      --select-bg: #132247;
+      --select-text: #ffffff;
+      --eyebrow-color: #f9a8d4;
+
+      --text-main: #f8fafc;
+      --text-secondary: #e2e8f0;
+      --text-muted: #cbd5e1;
+
+      --card-bg: rgba(17, 29, 58, 0.84);
+      --card-border: rgba(125, 211, 252, 0.22);
+      --card-shadow: 0 20px 48px rgba(0, 0, 0, 0.42);
+      --card-active-border: #f472b6;
+
+      --option-bg: rgba(255, 255, 255, 0.05);
+      --option-border: rgba(148, 163, 184, 0.25);
+      --option-hover: rgba(56, 189, 248, 0.14);
+      --option-checked-bg: linear-gradient(135deg, rgba(236, 72, 153, 0.25), rgba(56, 189, 248, 0.25));
+      --option-checked-border: #f472b6;
+
+      --crisis-bg: linear-gradient(135deg, rgba(80, 18, 52, 0.86) 0%, rgba(18, 42, 78, 0.9) 100%);
+      --crisis-border: rgba(244, 114, 182, 0.52);
+      --crisis-title: #fbcfe8;
+
+      --footer-bg: rgba(7, 13, 30, 0.85);
+      --footer-border: rgba(125, 211, 252, 0.16);
+      --footer-text: #94a3b8;
+      --footer-strong: #f8fafc;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100%;
+      font-family: "Inter", "Noto Sans Devanagari", "Nirmala UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      background: var(--page-bg);
+      overflow-x: hidden;
+      transition: background 0.3s ease, color 0.25s ease;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    /* Soft Watercolor Blobs in Background */
+    .wc-blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+    }
+    .wc-blob-pink {
+      width: 420px;
+      height: 420px;
+      background: radial-gradient(circle, rgba(244, 114, 182, 0.45), transparent 70%);
+      top: 10%;
+      left: -120px;
+    }
+    .wc-blob-blue {
+      width: 440px;
+      height: 440px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.42), transparent 70%);
+      bottom: 8%;
+      right: -110px;
+    }
+
+    /* GoI Utility & Header */
+    .tricolor-strip {
+      position: relative;
+      z-index: 20;
+      height: 5px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--saffron) 0%, var(--saffron) 33.33%, #fff 33.33%, #fff 66.66%, var(--india-green) 66.66%, var(--india-green) 100%);
+    }
+
+    .gov-utility-bar {
+      position: relative;
+      z-index: 20;
+      background: var(--utility-bg);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--utility-border);
+      padding: 0.45rem 1.5rem;
+      font-size: 0.8rem;
+      color: var(--utility-text);
+    }
+
+    .gov-utility-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .gov-top-identity {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 600;
+    }
+
+    .gov-flag-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, var(--saffron) 33%, #fff 33%, #fff 66%, var(--india-green) 66%);
+      box-shadow: 0 0 0 1px rgba(100, 116, 139, 0.45);
+      flex-shrink: 0;
+    }
+
+    .utility-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.2rem;
+      border-radius: 999px;
+      background: var(--control-bg);
+      border: 1px solid var(--control-border);
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--utility-text);
+    }
+
+    .theme-opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.22rem 0.62rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      opacity: 0.68;
+    }
+
+    html[data-theme="day"] .theme-opt-day {
+      background: linear-gradient(135deg, #ec4899, #0ea5e9);
+      color: #ffffff;
+      opacity: 1;
+    }
+
+    html[data-theme="night"] .theme-opt-night {
+      background: #fbbf24;
+      color: #06132b;
+      opacity: 1;
+    }
+
+    .lang-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--control-bg);
+      border: 1px solid var(--control-border);
+      border-radius: 8px;
+      padding: 0.22rem 0.55rem;
+    }
+
+    .lang-switcher label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--eyebrow-color);
+      white-space: nowrap;
+    }
+
+    .lang-switcher select {
+      background: var(--select-bg);
+      color: var(--select-text);
+      border: 1px solid var(--control-border);
+      border-radius: 6px;
+      padding: 0.22rem 0.5rem;
+      font-size: 0.8rem;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .gov-header {
+      position: relative;
+      z-index: 18;
+      background: rgba(255, 255, 255, 0.98);
+      border-bottom: 3px solid transparent;
+      border-image: linear-gradient(90deg, #ec4899, #eab308, #0ea5e9) 1;
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.12);
+      padding: 0.65rem 1.5rem;
+    }
+
+    .gov-header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .logo-wrap img {
+      max-height: 66px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .ministry-tag {
+      text-align: end;
+      color: #0f172a;
+      border-inline-start: 3px solid var(--navy-mid);
+      padding-inline-start: 0.9rem;
+    }
+
+    .ministry-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--navy-mid);
+    }
+
+    .govt-sub {
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: #334155;
+      margin-top: 2px;
+    }
+
+    .nav-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.52rem 1rem;
+      border-radius: 999px;
+      background: #0c234b;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: transform 0.2s ease, background 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .nav-pill-btn:hover {
+      background: #163a78;
+      transform: translateY(-1px);
+    }
+
+    .nav-pill-btn.secondary {
+      background: #f1f5f9;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+
+    .nav-pill-btn.secondary:hover {
+      background: #e2e8f0;
+    }
+
+    /* Main Container */
+    main {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 3rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    /* Tele-MANAS Crisis Support Banner */
+    .crisis-banner {
+      background: var(--crisis-bg);
+      border: 1.5px solid var(--crisis-border);
+      border-radius: 20px;
+      padding: 1.05rem 1.35rem;
+      box-shadow: 0 10px 28px rgba(219, 39, 119, 0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      backdrop-filter: blur(12px);
+    }
+
+    .crisis-info {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      flex: 1 1 360px;
+    }
+
+    .crisis-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #ec4899, #0ea5e9);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(236, 72, 153, 0.28);
+    }
+
+    .crisis-title {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--crisis-title);
+      line-height: 1.3;
+    }
+
+    .crisis-desc {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+      line-height: 1.45;
+    }
+
+    .crisis-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-telemanas-call {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.68rem 1.15rem;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #db2777 0%, #0284c7 100%);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(219, 39, 119, 0.28);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-telemanas-call:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px rgba(219, 39, 119, 0.36);
+    }
+
+    .btn-telemanas-web {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.64rem 1.05rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      color: #0369a1;
+      border: 1.5px solid rgba(14, 165, 233, 0.45);
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 700;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .btn-telemanas-web:hover {
+      background: #e0f2fe;
+      transform: translateY(-1px);
+    }
+
+    /* Watercolor Hero Card */
+    .hero-card {
+      position: relative;
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: 28px;
+      padding: clamp(1.4rem, 3vw, 2.2rem);
+      box-shadow: var(--card-shadow);
+      backdrop-filter: blur(16px);
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      align-items: center;
+      gap: 1.75rem;
+      overflow: hidden;
+    }
+
+    .hero-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 12% 15%, rgba(244, 114, 182, 0.14), transparent 45%),
+        radial-gradient(circle at 88% 85%, rgba(56, 189, 248, 0.16), transparent 45%);
+      pointer-events: none;
+    }
+
+    .hero-copy {
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.38rem 0.95rem;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(252, 231, 243, 0.95), rgba(224, 242, 254, 0.95));
+      color: #9d174d;
+      border: 1px solid rgba(236, 72, 153, 0.3);
+      margin-bottom: 0.9rem;
+    }
+
+    .hero-copy h1 {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+      font-weight: 800;
+      line-height: 1.18;
+      margin-bottom: 0.75rem;
+      background: linear-gradient(135deg, #be185d 0%, #6d28d9 45%, #0284c7 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    html[data-theme="night"] .hero-copy h1 {
+      background: linear-gradient(135deg, #fbcfe8 0%, #e9d5ff 48%, #bae6fd 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-subtitle {
+      font-size: 1rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+      margin-bottom: 1.1rem;
+      max-width: 640px;
+    }
+
+    .privacy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 0.42rem 0.9rem;
+      border-radius: 12px;
+      background: rgba(224, 242, 254, 0.75);
+      color: #0369a1;
+      border: 1px solid rgba(14, 165, 233, 0.28);
+    }
+
+    html[data-theme="night"] .privacy-pill {
+      background: rgba(14, 165, 233, 0.16);
+      color: #bae6fd;
+    }
+
+    .hero-art-frame {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.9rem;
+      border-radius: 26px;
+      background: linear-gradient(145deg, #fff5fa 0%, #f0f9ff 100%);
+      border: 1.5px solid rgba(236, 72, 153, 0.22);
+      box-shadow: 0 14px 36px rgba(236, 72, 153, 0.12), 0 8px 24px rgba(14, 165, 233, 0.12);
+    }
+
+    .hero-art-frame img {
+      width: 100%;
+      max-width: 265px;
+      height: auto;
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+      mix-blend-mode: multiply;
+      border-radius: 18px;
+      display: block;
+    }
+
+    /* 4 Scale Selector Cards */
+    .section-heading {
+      font-size: 1.18rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .scales-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.1rem;
+    }
+
+    .scale-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: start;
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: 22px;
+      padding: 1.1rem;
+      box-shadow: var(--card-shadow);
+      cursor: pointer;
+      font-family: inherit;
+      color: inherit;
+      transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+      overflow: hidden;
+    }
+
+    .scale-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: var(--wc-blend-grad);
+      opacity: 0.75;
+    }
+
+    .scale-card:hover {
+      transform: translateY(-4px);
+      border-color: #38bdf8;
+    }
+
+    .scale-card.active {
+      border-color: var(--card-active-border);
+      box-shadow: 0 18px 40px rgba(236, 72, 153, 0.18), 0 0 0 2px rgba(236, 72, 153, 0.22);
+    }
+
+    .scale-clipart-box {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #fff5f9 0%, #eff8ff 100%);
+      border: 1px solid rgba(14, 165, 233, 0.16);
+      display: grid;
+      place-items: center;
+      padding: 0.5rem;
+      margin-bottom: 0.85rem;
+      overflow: hidden;
+    }
+
+    .scale-clipart-box img {
+      width: 82%;
+      height: 82%;
+      object-fit: contain;
+      mix-blend-mode: multiply;
+      transition: transform 0.28s ease;
+    }
+
+    .scale-card:hover .scale-clipart-box img {
+      transform: scale(1.05);
+    }
+
+    .scale-badge {
+      display: inline-block;
+      font-size: 0.71rem;
+      font-weight: 800;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(252, 231, 243, 0.95), rgba(224, 242, 254, 0.95));
+      color: #0369a1;
+      border: 1px solid rgba(14, 165, 233, 0.24);
+      margin-bottom: 0.45rem;
+    }
+
+    .scale-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 0.35rem;
+      line-height: 1.3;
+    }
+
+    .scale-desc {
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+      margin-bottom: 0.85rem;
+    }
+
+    .scale-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-top: 0.7rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .status-chip {
+      padding: 0.2rem 0.55rem;
+      border-radius: 8px;
+      background: rgba(14, 165, 233, 0.12);
+      color: #0284c7;
+    }
+
+    html[data-theme="night"] .status-chip {
+      color: #7dd3fc;
+    }
+
+    .status-chip.done {
+      background: rgba(236, 72, 153, 0.14);
+      color: #db2777;
+    }
+
+    html[data-theme="night"] .status-chip.done {
+      color: #f9a8d4;
+    }
+
+    .start-link {
+      color: #db2777;
+    }
+
+    html[data-theme="night"] .start-link {
+      color: #f472b6;
+    }
+
+    /* Assessment Workspace */
+    .assessment-panel {
+      background: var(--card-bg);
+      border: 1.5px solid var(--card-border);
+      border-radius: 26px;
+      padding: clamp(1.25rem, 3vw, 2rem);
+      box-shadow: var(--card-shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+      padding-bottom: 1.15rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.22);
+      margin-bottom: 1.25rem;
+    }
+
+    .panel-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .panel-thumb {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #fff5f9, #eff8ff);
+      border: 1px solid rgba(236, 72, 153, 0.25);
+      padding: 0.35rem;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .panel-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      mix-blend-mode: multiply;
+    }
+
+    .panel-title-wrap h2 {
+      font-size: 1.38rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .panel-timeframe {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+      line-height: 1.45;
+    }
+
+    .progress-box {
+      min-width: 210px;
+    }
+
+    .progress-text {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 0.35rem;
+      text-align: end;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--wc-blend-grad);
+      transition: width 0.25s ease;
+    }
+
+    /* Questions */
+    .questions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.05rem;
+    }
+
+    .question-card {
+      background: var(--option-bg);
+      border: 1.5px solid var(--option-border);
+      border-radius: 18px;
+      padding: 1.05rem 1.15rem;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .question-card.unanswered-highlight {
+      border-color: #e11d48;
+      box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.16);
+    }
+
+    .question-stem {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 0.8rem;
+      line-height: 1.5;
+      display: flex;
+      gap: 0.55rem;
+    }
+
+    .q-num {
+      display: inline-grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(244, 114, 182, 0.2), rgba(56, 189, 248, 0.22));
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.55rem;
+    }
+
+    .opt-label {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0.62rem 0.7rem;
+      border-radius: 12px;
+      border: 1.5px solid var(--option-border);
+      background: transparent;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+      user-select: none;
+    }
+
+    .opt-label:hover {
+      background: var(--option-hover);
+      border-color: #38bdf8;
+    }
+
+    .opt-label input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .opt-label.selected {
+      background: var(--option-checked-bg);
+      border-color: var(--option-checked-border);
+      color: var(--text-main);
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(236, 72, 153, 0.16);
+    }
+
+    html[data-theme="night"] .opt-label.selected {
+      color: #ffffff;
+    }
+
+    /* Item 9 Urgent Safety Alert */
+    .item9-alert {
+      margin-top: 0.9rem;
+      padding: 1rem 1.15rem;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(254, 226, 226, 0.95), rgba(252, 231, 243, 0.95));
+      border: 1.5px solid #e11d48;
+      color: #881337;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .item9-alert h4 {
+      font-size: 0.96rem;
+      font-weight: 800;
+    }
+
+    .item9-alert p {
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      margin-top: 1.35rem;
+    }
+
+    .btn-primary-wc {
+      border: none;
+      padding: 0.82rem 1.65rem;
+      border-radius: 999px;
+      background: var(--wc-blend-grad);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(236, 72, 153, 0.28);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary-wc:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(14, 165, 233, 0.34);
+    }
+
+    .btn-secondary-wc {
+      border: 1.5px solid var(--control-border);
+      padding: 0.72rem 1.25rem;
+      border-radius: 999px;
+      background: var(--control-bg);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .btn-secondary-wc:hover {
+      background: var(--option-hover);
+    }
+
+    .alert-inline {
+      margin-top: 0.85rem;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      background: rgba(244, 63, 94, 0.14);
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      color: #be123c;
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: none;
+    }
+
+    html[data-theme="night"] .alert-inline {
+      color: #fda4af;
+    }
+
+    /* Result Card */
+    .result-card {
+      margin-top: 1.6rem;
+      border-radius: 22px;
+      padding: 1.45rem;
+      background: linear-gradient(135deg, rgba(252, 231, 243, 0.82) 0%, rgba(224, 242, 254, 0.86) 100%);
+      border: 1.5px solid rgba(236, 72, 153, 0.32);
+      color: #0f172a;
+      display: none;
+    }
+
+    html[data-theme="night"] .result-card {
+      background: linear-gradient(135deg, rgba(83, 25, 68, 0.55) 0%, rgba(16, 46, 86, 0.65) 100%);
+      color: #f8fafc;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 1.4rem;
+      align-items: center;
+    }
+
+    .score-ring-wrap {
+      position: relative;
+      width: 124px;
+      height: 124px;
+      display: grid;
+      place-items: center;
+    }
+
+    .score-ring-wrap svg {
+      transform: rotate(-90deg);
+      width: 124px;
+      height: 124px;
+    }
+
+    .score-ring-val {
+      position: absolute;
+      text-align: center;
+    }
+
+    .score-ring-val .num {
+      font-size: 1.65rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .score-ring-val .lbl {
+      font-size: 0.72rem;
+      font-weight: 700;
+      opacity: 0.78;
+    }
+
+    .result-severity-pill {
+      display: inline-block;
+      padding: 0.32rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      background: var(--wc-blend-grad);
+      color: #ffffff;
+      margin: 0.4rem 0 0.65rem;
+    }
+
+    .result-guidance {
+      font-size: 0.94rem;
+      line-height: 1.6;
+      margin-bottom: 0.9rem;
+    }
+
+    .disclaimer-box {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1rem 1.25rem;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .disclaimer-box strong {
+      color: var(--text-main);
+    }
+
+    footer {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 1.05rem 1.5rem;
+      font-size: 0.82rem;
+      color: var(--footer-text);
+      border-top: 1px solid var(--footer-border);
+      background: var(--footer-bg);
+      line-height: 1.55;
+    }
+
+    footer strong {
+      color: var(--footer-strong);
+    }
+
+    @media (max-width: 1024px) {
+      .scales-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 820px) {
+      .hero-card { grid-template-columns: 1fr; text-align: center; }
+      .hero-art-frame { max-width: 280px; margin: 0 auto; }
+      .result-grid { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+      .gov-header-inner { justify-content: center; }
+      .ministry-tag { text-align: center; border-inline-start: none; padding-inline-start: 0; }
+    }
+
+    @media (max-width: 560px) {
+      .scales-grid { grid-template-columns: 1fr; }
+      .options-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      .gov-utility-bar, .nav-pill-btn, .scales-grid, .form-actions, .wc-blob { display: none !important; }
+      body { background: #ffffff !important; color: #000000 !important; }
+      .assessment-panel, .result-card, .crisis-banner { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wc-blob wc-blob-pink" aria-hidden="true"></div>
+  <div class="wc-blob wc-blob-blue" aria-hidden="true"></div>
+  <div class="tricolor-strip" aria-hidden="true"></div>
+
+  <!-- GoI Utility Bar with Day/Night & All 23 Official Languages Selector -->
+  <div class="gov-utility-bar">
+    <div class="gov-utility-inner">
+      <div class="gov-top-identity">
+        <span class="gov-flag-dot" aria-hidden="true"></span>
+        <span data-mh-ui="govTop">Government of India • Ministry of Health &amp; Family Welfare</span>
+      </div>
+      <div class="utility-controls">
+        <button type="button" id="theme-toggle-btn" class="theme-toggle-btn" role="switch" aria-checked="true" aria-label="Toggle Day and Night Mode">
+          <span class="theme-opt theme-opt-day">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2m-15.66 5.66 1.41-1.41m11.32-11.32 1.41-1.41"></path>
+            </svg>
+            <span data-mh-ui="dayLabel">Day</span>
+          </span>
+          <span class="theme-opt theme-opt-night">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+            <span data-mh-ui="nightLabel">Night</span>
+          </span>
+        </button>
+
+        <div class="lang-switcher">
+          <label for="mh-lang-select">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span data-mh-ui="langLabel">Language</span>
+          </label>
+          <select id="mh-lang-select" aria-label="Select Indian Official Language"></select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Institutional Header -->
+  <header class="gov-header">
+    <div class="gov-header-inner">
+      <div class="logo-wrap">
+        <img src="AIIHPH_LOGO_1.png" alt="All India Institute of Hygiene and Public Health, Kolkata" />
+      </div>
+      <div class="header-actions">
+        <div class="ministry-tag">
+          <div class="ministry-title" data-mh-ui="headerTitle">Department of Occupational Health</div>
+          <div class="govt-sub" data-mh-ui="headerSub">AIIHPH, Kolkata • Ministry of Health and Family Welfare, Govt. of India</div>
+        </div>
+        <a href="portal.html" data-internal-nav class="nav-pill-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span data-mh-ui="backPortal">Lab Portal</span>
+        </a>
+        <a href="index.html" data-internal-nav class="nav-pill-btn secondary" data-mh-ui="backBanner">Display Banner</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Tele-MANAS Crisis Helpline Banner -->
+    <section class="crisis-banner" role="region" aria-label="Crisis Helpline">
+      <div class="crisis-info">
+        <div class="crisis-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="crisis-title" data-mh-ui="crisisTitle">In crisis or thinking of harming yourself?</div>
+          <div class="crisis-desc" data-mh-ui="crisisDesc">Free, confidential, 24×7 mental health support across India by Ministry of Health &amp; Family Welfare.</div>
+        </div>
+      </div>
+      <div class="crisis-actions">
+        <a href="tel:14416" class="btn-telemanas-call" data-mh-ui="crisisCallBtn">
+          Get help now — Call Tele-MANAS 14416 (Free, 24×7)
+        </a>
+        <a href="https://telemanas.mohfw.gov.in/home" target="_blank" rel="noopener noreferrer" class="btn-telemanas-web" data-mh-ui="crisisWebBtn">
+          Visit Tele-MANAS Portal
+        </a>
+      </div>
+    </section>
+
+    <!-- Watercolor Hero Banner -->
+    <section class="hero-card">
+      <div class="hero-copy">
+        <span class="hero-kicker" data-mh-ui="heroKicker">Workers Mental Health &amp; Well-Being • Confidential Self-Check</span>
+        <h1 data-mh-ui="heroTitle">Workers Mental Health Self-Check</h1>
+        <p class="hero-subtitle" data-mh-ui="heroSubtitle">
+          Take a gentle, confidential check-in on your anxiety, mood, daily well-being, and stress levels using four internationally validated screening tools.
+        </p>
+        <div class="privacy-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span data-mh-ui="privacyBadge">100% Private &amp; Browser-Only — Your answers stay on your device</span>
+        </div>
+      </div>
+      <div class="hero-art-frame">
+        <img src="assets/mh-hero-watercolor.jpg" alt="Watercolor pink and blue illustration of workplace mental wellness and calm breathing" />
+      </div>
+    </section>
+
+    <!-- 4 Self-Check Cards -->
+    <section aria-label="Self-Check Screening Tools">
+      <h2 class="section-heading" data-mh-ui="snapshotTitle">Your Wellness Check-In Snapshot</h2>
+      <div class="scales-grid" id="scales-grid"></div>
+    </section>
+
+    <!-- Active Self-Check Form & Results -->
+    <section class="assessment-panel" id="assessment-panel" aria-live="polite">
+      <div class="panel-header">
+        <div class="panel-title-wrap">
+          <div class="panel-thumb">
+            <img id="panel-thumb-img" src="assets/mh-gad7-watercolor.jpg" alt="Scale illustration" />
+          </div>
+          <div>
+            <h2 id="panel-scale-title">Anxiety Check (GAD-7)</h2>
+            <p class="panel-timeframe" id="panel-timeframe">Over the last 2 weeks, how often have you been bothered by the following problems?</p>
+          </div>
+        </div>
+        <div class="progress-box">
+          <div class="progress-text" id="progress-text">0 / 7 answered</div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <form id="scale-form" novalidate>
+        <div class="questions-list" id="questions-list"></div>
+
+        <div class="alert-inline" id="unanswered-alert" role="alert" data-mh-ui="unansweredAlert">
+          Please answer all questions before viewing your result. Unanswered items have been highlighted.
+        </div>
+
+        <div class="form-actions">
+          <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+            <button type="submit" class="btn-primary-wc" data-mh-ui="submitBtn">Calculate My Result</button>
+            <button type="button" class="btn-secondary-wc" id="reset-scale-btn" data-mh-ui="resetBtn">Clear Answers</button>
+          </div>
+          <button type="button" class="btn-secondary-wc" id="print-btn" data-mh-ui="printBtn">Print / Save Summary</button>
+        </div>
+      </form>
+
+      <!-- Result Box -->
+      <div class="result-card" id="result-card">
+        <div class="result-grid">
+          <div class="score-ring-wrap">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <linearGradient id="wcRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ec4899" />
+                  <stop offset="100%" stop-color="#0ea5e9" />
+                </linearGradient>
+              </defs>
+              <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(148,163,184,0.25)" stroke-width="11"></circle>
+              <circle id="score-ring-arc" cx="60" cy="60" r="50" fill="none" stroke="url(#wcRingGrad)" stroke-width="11" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+            </svg>
+            <div class="score-ring-val">
+              <div class="num" id="result-score-num">0</div>
+              <div class="lbl" data-mh-ui="scoreLabel">Total Score</div>
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:0.82rem; font-weight:700; opacity:0.8;" data-mh-ui="resultTitle">Your Self-Check Summary</div>
+            <div class="result-severity-pill" id="result-severity-pill">Minimal Anxiety</div>
+            <p class="result-guidance" id="result-guidance"></p>
+            <div id="result-item9-urgent" class="item9-alert" style="display:none; margin-bottom:0.85rem;">
+              <h4 data-mh-ui="item9AlertTitle">You are not alone — Immediate support is available</h4>
+              <p data-mh-ui="item9AlertDesc"></p>
+            </div>
+            <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+              <a href="tel:14416" class="btn-telemanas-call" data-mh-ui="crisisCallBtn">Get help now — Call Tele-MANAS 14416 (Free, 24×7)</a>
+              <a href="https://telemanas.mohfw.gov.in/home" target="_blank" rel="noopener noreferrer" class="btn-telemanas-web" data-mh-ui="crisisWebBtn">Visit Tele-MANAS Portal</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Disclaimer -->
+    <section class="disclaimer-box">
+      <strong data-mh-ui="disclaimerTitle">Important Screening Note</strong>:
+      <span data-mh-ui="disclaimerText">
+        These standardized self-check scales are educational screening aids, not a medical diagnosis. Please consult a qualified doctor, occupational health physician, or mental health counsellor for clinical evaluation.
+      </span>
+    </section>
+  </main>
+
+  <footer data-mh-ui-html="footerText">
+    <strong>AI OHS Innovation Lab</strong> — Workers Mental Health Self-Check Suite • Department of Occupational Health, AIIH&amp;PH, Kolkata (MoHFW) &amp; RLI, Kolkata (DGOSH, MoLE), Government of India
+  </footer>
+
+  <script src="mh_lang.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const SCALES = [
+        {
+          id: "gad7",
+          img: "assets/mh-gad7-watercolor.jpg",
+          values: [0, 1, 2, 3],
+          maxScore: 21,
+          minScore: 0,
+          isPercent: false
+        },
+        {
+          id: "phq9",
+          img: "assets/mh-phq9-watercolor.jpg",
+          values: [0, 1, 2, 3],
+          maxScore: 27,
+          minScore: 0,
+          isPercent: false
+        },
+        {
+          id: "who5",
+          img: "assets/mh-who5-watercolor.jpg",
+          values: [5, 4, 3, 2, 1, 0],
+          maxScore: 100,
+          minScore: 0,
+          isPercent: true
+        },
+        {
+          id: "k10",
+          img: "assets/mh-k10-watercolor.jpg",
+          values: [1, 2, 3, 4, 5],
+          maxScore: 50,
+          minScore: 10,
+          isPercent: false
+        }
+      ];
+
+      let currentLang = "en";
+      let currentTheme = "day";
+      let activeScaleId = "gad7";
+      const answers = { gad7: {}, phq9: {}, who5: {}, k10: {} };
+      const results = { gad7: null, phq9: null, who5: null, k10: null };
+
+      function getLangData(code) {
+        return (window.MH_TRANSLATIONS && window.MH_TRANSLATIONS[code]) || window.MH_TRANSLATIONS.en;
+      }
+
+      function computeResult(scaleId) {
+        const meta = SCALES.find((s) => s.id === scaleId);
+        const ans = answers[scaleId];
+        const count = getLangData(currentLang)[scaleId].questions.length;
+        for (let i = 0; i < count; i++) {
+          if (ans[i] === undefined) return null;
+        }
+        let raw = 0;
+        for (let i = 0; i < count; i++) raw += Number(ans[i]);
+
+        let score = raw;
+        let bandIdx = 0;
+        if (scaleId === "gad7") {
+          bandIdx = score <= 4 ? 0 : score <= 9 ? 1 : score <= 14 ? 2 : 3;
+        } else if (scaleId === "phq9") {
+          bandIdx = score <= 4 ? 0 : score <= 9 ? 1 : score <= 14 ? 2 : score <= 19 ? 3 : 4;
+        } else if (scaleId === "who5") {
+          score = raw * 4;
+          bandIdx = score >= 70 ? 0 : score >= 51 ? 1 : score >= 29 ? 2 : 3;
+        } else if (scaleId === "k10") {
+          bandIdx = score <= 19 ? 0 : score <= 24 ? 1 : score <= 29 ? 2 : 3;
+        }
+
+        const item9Flag = scaleId === "phq9" && Number(ans[8]) > 0;
+        return { raw, score, bandIdx, item9Flag, maxScore: meta.maxScore, minScore: meta.minScore, isPercent: meta.isPercent };
+      }
+
+      function getInitialLang() {
+        const params = new URLSearchParams(window.location.search);
+        const u = params.get("lang");
+        if (u && window.MH_TRANSLATIONS && window.MH_TRANSLATIONS[u]) return u;
+        try {
+          const s = localStorage.getItem("ai_ohs_lang");
+          if (s && window.MH_TRANSLATIONS && window.MH_TRANSLATIONS[s]) return s;
+        } catch (_) {}
+        return "en";
+      }
+
+      function getInitialTheme() {
+        const params = new URLSearchParams(window.location.search);
+        const u = params.get("theme");
+        if (u === "day" || u === "night") return u;
+        try {
+          const s = localStorage.getItem("ai_ohs_theme");
+          if (s === "day" || s === "night") return s;
+        } catch (_) {}
+        return "day";
+      }
+
+      function syncInternalNavLinks() {
+        document.querySelectorAll("a[data-internal-nav]").forEach((a) => {
+          const base = a.getAttribute("data-base-href") || a.getAttribute("href").split("?")[0];
+          a.setAttribute("data-base-href", base);
+          a.setAttribute("href", `${base}?lang=${encodeURIComponent(currentLang)}&theme=${encodeURIComponent(currentTheme)}`);
+        });
+      }
+
+      function applyTheme(theme) {
+        currentTheme = theme === "night" ? "night" : "day";
+        document.documentElement.setAttribute("data-theme", currentTheme);
+        try { localStorage.setItem("ai_ohs_theme", currentTheme); } catch (_) {}
+        const btn = document.getElementById("theme-toggle-btn");
+        if (btn) btn.setAttribute("aria-checked", currentTheme === "day" ? "true" : "false");
+        syncInternalNavLinks();
+      }
+
+      function renderScaleCards() {
+        const grid = document.getElementById("scales-grid");
+        const langPack = getLangData(currentLang);
+        const ui = langPack.ui;
+        grid.innerHTML = "";
+
+        SCALES.forEach((sc) => {
+          const t = langPack[sc.id];
+          const res = results[sc.id];
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "scale-card" + (sc.id === activeScaleId ? " active" : "");
+          card.setAttribute("aria-pressed", sc.id === activeScaleId ? "true" : "false");
+
+          let statusHtml = `<span class="status-chip">${ui.notStartedLabel}</span>`;
+          if (res) {
+            const scoreDisplay = sc.isPercent ? `${res.score}%` : `${res.score}/${sc.maxScore}`;
+            statusHtml = `<span class="status-chip done">${ui.completedLabel}: ${scoreDisplay}</span>`;
+          }
+
+          card.innerHTML = `
+            <div>
+              <div class="scale-clipart-box">
+                <img src="${sc.img}" alt="${t.name}" />
+              </div>
+              <span class="scale-badge">${t.badge}</span>
+              <h3 class="scale-title">${t.name}</h3>
+              <p class="scale-desc">${t.desc}</p>
+            </div>
+            <div class="scale-card-foot">
+              ${statusHtml}
+              <span class="start-link">${res ? ui.retakeBtn : ui.takeCheckBtn} →</span>
+            </div>
+          `;
+          card.addEventListener("click", () => {
+            activeScaleId = sc.id;
+            renderScaleCards();
+            renderActiveScale();
+            document.getElementById("assessment-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function updateProgress() {
+        const langPack = getLangData(currentLang);
+        const total = langPack[activeScaleId].questions.length;
+        const answered = Object.keys(answers[activeScaleId]).length;
+        document.getElementById("progress-text").textContent = `${answered} / ${total} ${langPack.ui.answeredOf}`;
+        document.getElementById("progress-fill").style.width = `${Math.round((answered / total) * 100)}%`;
+      }
+
+      function renderResultBox() {
+        const card = document.getElementById("result-card");
+        const res = results[activeScaleId];
+        if (!res) {
+          card.style.display = "none";
+          return;
+        }
+        const langPack = getLangData(currentLang);
+        const scaleData = langPack[activeScaleId];
+        const band = scaleData.bands[res.bandIdx];
+
+        document.getElementById("result-score-num").textContent = res.isPercent ? `${res.score}%` : `${res.score}`;
+        document.getElementById("result-severity-pill").textContent = band.label;
+        document.getElementById("result-guidance").textContent = band.advice;
+
+        const urgentBox = document.getElementById("result-item9-urgent");
+        urgentBox.style.display = res.item9Flag ? "flex" : "none";
+
+        const ratio = (res.score - res.minScore) / (res.maxScore - res.minScore);
+        const circumference = 314.16;
+        document.getElementById("score-ring-arc").style.strokeDashoffset = String(circumference * (1 - Math.max(0.05, Math.min(1, ratio))));
+
+        card.style.display = "block";
+      }
+
+      function renderActiveScale() {
+        const meta = SCALES.find((s) => s.id === activeScaleId);
+        const langPack = getLangData(currentLang);
+        const t = langPack[activeScaleId];
+        const ui = langPack.ui;
+
+        document.getElementById("panel-thumb-img").src = meta.img;
+        document.getElementById("panel-thumb-img").alt = t.name;
+        document.getElementById("panel-scale-title").textContent = t.name;
+        document.getElementById("panel-timeframe").textContent = t.timeframe;
+        document.getElementById("unanswered-alert").style.display = "none";
+
+        const list = document.getElementById("questions-list");
+        list.innerHTML = "";
+
+        t.questions.forEach((qText, qIdx) => {
+          const qCard = document.createElement("div");
+          qCard.className = "question-card";
+          qCard.id = `q-card-${activeScaleId}-${qIdx}`;
+
+          const stem = document.createElement("div");
+          stem.className = "question-stem";
+          stem.innerHTML = `<span class="q-num">${qIdx + 1}</span><span>${qText}</span>`;
+          qCard.appendChild(stem);
+
+          const optsWrap = document.createElement("div");
+          optsWrap.className = "options-grid";
+
+          t.options.forEach((optLabel, oIdx) => {
+            const val = meta.values[oIdx];
+            const isSelected = answers[activeScaleId][qIdx] === val;
+            const lbl = document.createElement("label");
+            lbl.className = "opt-label" + (isSelected ? " selected" : "");
+
+            const radio = document.createElement("input");
+            radio.type = "radio";
+            radio.name = `q_${activeScaleId}_${qIdx}`;
+            radio.value = String(val);
+            radio.checked = isSelected;
+
+            radio.addEventListener("change", () => {
+              answers[activeScaleId][qIdx] = val;
+              optsWrap.querySelectorAll(".opt-label").forEach((el) => el.classList.remove("selected"));
+              lbl.classList.add("selected");
+              qCard.classList.remove("unanswered-highlight");
+              document.getElementById("unanswered-alert").style.display = "none";
+              updateProgress();
+
+              // Live safety check on PHQ-9 Item 9
+              if (activeScaleId === "phq9" && qIdx === 8) {
+                const inlineAlert = document.getElementById("phq9-item9-inline");
+                if (inlineAlert) inlineAlert.style.display = val > 0 ? "flex" : "none";
+              }
+            });
+
+            const span = document.createElement("span");
+            span.textContent = optLabel;
+            lbl.appendChild(radio);
+            lbl.appendChild(span);
+            optsWrap.appendChild(lbl);
+          });
+
+          qCard.appendChild(optsWrap);
+
+          if (activeScaleId === "phq9" && qIdx === 8) {
+            const alertBox = document.createElement("div");
+            alertBox.id = "phq9-item9-inline";
+            alertBox.className = "item9-alert";
+            alertBox.style.display = answers.phq9[8] > 0 ? "flex" : "none";
+            alertBox.innerHTML = `
+              <h4>${ui.item9AlertTitle}</h4>
+              <p>${ui.item9AlertDesc}</p>
+              <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+                <a href="tel:14416" class="btn-telemanas-call">${ui.crisisCallBtn}</a>
+                <a href="https://telemanas.mohfw.gov.in/home" target="_blank" rel="noopener noreferrer" class="btn-telemanas-web">${ui.crisisWebBtn}</a>
+              </div>
+            `;
+            qCard.appendChild(alertBox);
+          }
+
+          list.appendChild(qCard);
+        });
+
+        updateProgress();
+        renderResultBox();
+      }
+
+      function applyLanguage(code) {
+        const langs = window.MH_LANGUAGES || [];
+        const meta = langs.find((l) => l.code === code) || langs[0];
+        currentLang = meta ? meta.code : "en";
+        document.documentElement.lang = currentLang;
+        document.documentElement.dir = meta && meta.rtl ? "rtl" : "ltr";
+        try { localStorage.setItem("ai_ohs_lang", currentLang); } catch (_) {}
+
+        const langPack = getLangData(currentLang);
+        const ui = langPack.ui;
+
+        document.querySelectorAll("[data-mh-ui]").forEach((el) => {
+          const key = el.getAttribute("data-mh-ui");
+          if (ui[key] !== undefined) el.textContent = ui[key];
+        });
+        document.querySelectorAll("[data-mh-ui-html]").forEach((el) => {
+          const key = el.getAttribute("data-mh-ui-html");
+          if (ui[key] !== undefined) el.innerHTML = ui[key];
+        });
+
+        syncInternalNavLinks();
+        renderScaleCards();
+        renderActiveScale();
+
+        const sel = document.getElementById("mh-lang-select");
+        if (sel && sel.value !== currentLang) sel.value = currentLang;
+      }
+
+      function init() {
+        applyTheme(getInitialTheme());
+
+        const themeBtn = document.getElementById("theme-toggle-btn");
+        if (themeBtn) {
+          themeBtn.addEventListener("click", () => applyTheme(currentTheme === "day" ? "night" : "day"));
+        }
+
+        const sel = document.getElementById("mh-lang-select");
+        if (sel && window.MH_LANGUAGES) {
+          sel.innerHTML = "";
+          window.MH_LANGUAGES.forEach((l) => {
+            const opt = document.createElement("option");
+            opt.value = l.code;
+            opt.textContent = l.code === "en" ? `${l.native} — ${l.english}` : `${l.native} (${l.english})`;
+            sel.appendChild(opt);
+          });
+          sel.addEventListener("change", (e) => applyLanguage(e.target.value));
+        }
+
+        document.getElementById("scale-form").addEventListener("submit", (e) => {
+          e.preventDefault();
+          const langPack = getLangData(currentLang);
+          const count = langPack[activeScaleId].questions.length;
+          let firstMissing = null;
+          for (let i = 0; i < count; i++) {
+            const qCard = document.getElementById(`q-card-${activeScaleId}-${i}`);
+            if (answers[activeScaleId][i] === undefined) {
+              if (qCard) qCard.classList.add("unanswered-highlight");
+              if (!firstMissing) firstMissing = qCard;
+            }
+          }
+          if (firstMissing) {
+            document.getElementById("unanswered-alert").style.display = "block";
+            firstMissing.scrollIntoView({ behavior: "smooth", block: "center" });
+            return;
+          }
+          results[activeScaleId] = computeResult(activeScaleId);
+          renderScaleCards();
+          renderResultBox();
+          document.getElementById("result-card").scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+
+        document.getElementById("reset-scale-btn").addEventListener("click", () => {
+          answers[activeScaleId] = {};
+          results[activeScaleId] = null;
+          renderScaleCards();
+          renderActiveScale();
+        });
+
+        document.getElementById("print-btn").addEventListener("click", () => window.print());
+
+        applyLanguage(getInitialLang());
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>

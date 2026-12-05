@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eye Fatigue Guard | Premium AI Monitor</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- CSS -->
+    <link rel="stylesheet" href="../../main.css">
+    <link rel="stylesheet" href="../../bhashini.css">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="style.css">
+    <!-- MediaPipe FaceMesh -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"
+        crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+</head>
+
+<body>
+    <!-- ═══ SafeSphere Bhashini Multilingual Widget ═══ -->
+    <div class="bhashini-widget-wrapper bhashini-skip-translation">
+        <div class="bhashini-widget" id="bhashini-trigger">
+            <div class="bhashini-logo-text">अ<span>A</span></div>
+        </div>
+
+        <div class="bhashini-menu" id="bhashini-menu">
+            <div class="bhashini-menu__header">
+                <span class="bhashini-menu__title">Select Language</span>
+                <span class="bhashini-menu__source">Powered by Bhashini AI</span>
+            </div>
+            <div class="bhashini-menu__grid">
+                <button class="lang-option active" data-lang="en">English</button>
+                <button class="lang-option" data-lang="hi">हिन्दी (Hindi)</button>
+                <button class="lang-option" data-lang="bn">বাংলা (Bengali)</button>
+                <button class="lang-option" data-lang="te">తెలుగు (Telugu)</button>
+                <button class="lang-option" data-lang="mr">मराठी (Marathi)</button>
+                <button class="lang-option" data-lang="ta">தமிழ் (Tamil)</button>
+                <button class="lang-option" data-lang="gu">ગુજરાતી (Gujarati)</button>
+                <button class="lang-option" data-lang="kn">కన్నడ (Kannada)</button>
+                <button class="lang-option" data-lang="ml">മലയാളം (Malayalam)</button>
+                <button class="lang-option" data-lang="pa">ਪੰਜਾਬੀ (Punjabi)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Official Bhashini Bridge -->
+    <div id="bhashini-plugin-utility" class="bhashini-plugin-container"></div>
+    <script src="https://translation-plugin.bhashini.co.in/v3/website_translation_utility.js?v=1.3.1"
+        language-icon-color="#10b981"></script>
+    <script src="../../main.js"></script>
+
+    <!-- ═══ Animated Background ═══ -->
+    <div class="bg-aurora">
+        <div class="aurora-orb aurora-orb--green"></div>
+        <div class="aurora-orb aurora-orb--cyan"></div>
+        <div class="aurora-orb aurora-orb--amber"></div>
+    </div>
+
+    <div id="alert-overlay" class="hidden"></div>
+
+    <main class="container">
+        <header class="lab-header fade-up">
+            <a href="../index.html" class="back-link">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Back to Virtual Lab Hub
+            </a>
+            <h1 class="lab-title">Eye Fatigue <span class="accent">Guard</span></h1>
+            <p class="lab-subtitle">AI-Powered Drowsiness Detection Monitoring</p>
+        </header>
+
+        <div class="monitor-grid">
+            <div class="video-card glass-panel" id="video-container">
+                <div class="video-wrapper">
+                    <video class="input_video" playsinline width="640" height="480"></video>
+                    <canvas class="output_canvas" width="640" height="480"></canvas>
+                    <div class="status-indicator" id="status-indicator">
+                        <span class="dot"></span> <span id="status-text">Ready to Start</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-card glass-panel">
+                <h2>Real-time Analytics</h2>
+
+                <div class="stat-item">
+                    <span class="label">Blink Rate</span>
+                    <span class="value" id="blink-rate">--</span>
+                    <span class="unit">bpm</span>
+                </div>
+
+                <div class="stat-item">
+                    <span class="label">Eye State</span>
+                    <span class="value state-normal" id="eye-state">Open</span>
+                </div>
+
+                <div class="stat-item">
+                    <span class="label">Time Closed</span>
+                    <span class="value" id="closed-time">0.0</span>
+                    <span class="unit">s</span>
+                </div>
+
+                <button id="start-btn" class="glow-btn">Start Monitoring</button>
+            </div>
+        </div>
+    </main>
+
+    <footer class="glass-panel">
+        <p>Developed by:</p>
+        <p class="dev-name">Dr. Arkaprabha Sau</p>
+        <p class="dev-creds">MBBS, MD (Gold Medalist), PhD (Computer Science & Engineering),<br>
+            DPH, Dip. Geriatric Medicine, Certificate in Diabetes Management</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

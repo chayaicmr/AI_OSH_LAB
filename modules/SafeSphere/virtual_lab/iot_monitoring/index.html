@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MH Intelligence Suite</title>
+    <link rel="stylesheet" href="../../main.css">
+    <link rel="stylesheet" href="../../bhashini.css">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <!-- ═══ SafeSphere Bhashini Multilingual Widget ═══ -->
+    <div class="bhashini-widget-wrapper bhashini-skip-translation">
+        <div class="bhashini-widget" id="bhashini-trigger">
+            <div class="bhashini-logo-text">अ<span>A</span></div>
+        </div>
+
+        <div class="bhashini-menu" id="bhashini-menu">
+            <div class="bhashini-menu__header">
+                <span class="bhashini-menu__title">Select Language</span>
+                <span class="bhashini-menu__source">Powered by Bhashini AI</span>
+            </div>
+            <div class="bhashini-menu__grid">
+                <button class="lang-option active" data-lang="en">English</button>
+                <button class="lang-option" data-lang="hi">हिन्दी (Hindi)</button>
+                <button class="lang-option" data-lang="bn">বাংলা (Bengali)</button>
+                <button class="lang-option" data-lang="te">తెలుగు (Telugu)</button>
+                <button class="lang-option" data-lang="mr">मराठी (Marathi)</button>
+                <button class="lang-option" data-lang="ta">தமிழ் (Tamil)</button>
+                <button class="lang-option" data-lang="gu">ગુજરાતી (Gujarati)</button>
+                <button class="lang-option" data-lang="kn">కన్నడ (Kannada)</button>
+                <button class="lang-option" data-lang="ml">മലയാളം (Malayalam)</button>
+                <button class="lang-option" data-lang="pa">ਪੰਜਾਬੀ (Punjabi)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Official Bhashini Bridge -->
+    <div id="bhashini-plugin-utility" class="bhashini-plugin-container"></div>
+    <script src="https://translation-plugin.bhashini.co.in/v3/website_translation_utility.js?v=1.3.1"
+        language-icon-color="#10b981"></script>
+    <script src="../../main.js"></script>
+
+    <!-- ═══ Animated Background ═══ -->
+    <div class="bg-aurora">
+        <div class="aurora-orb aurora-orb--green"></div>
+        <div class="aurora-orb aurora-orb--cyan"></div>
+        <div class="aurora-orb aurora-orb--amber"></div>
+    </div>
+    <canvas id="particles-canvas"></canvas>
+
+    <div class="lab-hub-container">
+        <header class="lab-header fade-up">
+            <a href="../index.html" class="back-link">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Back to Virtual Lab Hub
+            </a>
+            <h1 class="lab-title">IoT & Digital <span class="accent">Twin</span></h1>
+            <p class="lab-subtitle">Intelligent Material Handling & Industrial Monitoring Suite</p>
+        </header>
+
+    <main class="container">
+        <section class="hero">
+            <span class="hero-badge">Next-Gen Industry 4.0</span>
+            <h1>Intelligent Material Handling Solutions</h1>
+            <p>Experience the future of logistics with our integrated suite of AI-powered tools. From autonomous
+                pathfinding to predictive maintenance, we're redefining efficiency.</p>
+        </section>
+
+        <div class="grid-container">
+            <!-- Warehouse Card -->
+            <div class="glass-panel feature-card">
+                <div class="card-icon">🏭</div>
+                <div class="tags">
+                    <span class="tag">Pathfinding</span>
+                    <span class="tag">Digital Twin</span>
+                </div>
+                <h3>Smart Warehouse</h3>
+                <p>Real-time simulation of AGV logistics using A* algorithms. Visualize heatmaps, optimize routes, and
+                    monitor fleet telemetry in a live digital twin environment.</p>
+                <div class="card-actions">
+                    <a href="warehouse.html" class="btn btn-primary" style="width: 100%">Launch Simulation</a>
+                </div>
+            </div>
+
+            <!-- Quality Card -->
+            <div class="glass-panel feature-card">
+                <div class="card-icon">👁️</div>
+                <div class="tags">
+                    <span class="tag">Computer Vision</span>
+                    <span class="tag">TensorFlow.js</span>
+                </div>
+                <h3>AI Quality Control</h3>
+                <p>Automated visual inspection system. Uses your camera to detect, classify, and sort objects in
+                    real-time with high-precision machine learning models.</p>
+                <div class="card-actions">
+                    <a href="quality.html" class="btn btn-primary" style="width: 100%">Start Inspection</a>
+                </div>
+            </div>
+
+            <!-- Maintenance Card -->
+            <div class="glass-panel feature-card">
+                <div class="card-icon">⚙️</div>
+                <div class="tags">
+                    <span class="tag">IoT Sensors</span>
+                    <span class="tag">Predictive AI</span>
+                </div>
+                <h3>Predictive Maintenance</h3>
+                <p>Monitor asset health with simulated IoT sensors. Analyze vibration and temperature data to predict
+                    failures before they occur using advanced AI logic.</p>
+                <div class="card-actions">
+                    <a href="maintenance.html" class="btn btn-primary" style="width: 100%">Open Dashboard</a>
+                </div>
+            </div>
+
+            <!-- Industry 5.0 Card -->
+            <div class="glass-panel feature-card">
+                <div class="card-icon">🦾</div>
+                <div class="tags">
+                    <span class="tag">Human-Centric</span>
+                    <span class="tag">Exoskeleton</span>
+                </div>
+                <h3>Industry 5.0 Demos</h3>
+                <p>Advanced human-machine collaboration. Explore exoskeleton assist simulations and smart geofencing safety systems for next-gen workplaces.</p>
+                <div class="card-actions">
+                    <a href="Industry5_Demos/index.html" class="btn btn-primary" style="width: 100%">Explore Labs</a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="dev-profile">
+            <p style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">
+                Engineered By</p>
+            <h3 class="dev-name">Dr. Arkaprabha Sau</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); max-width: 500px; margin: 0 auto;">
+                MBBS, MD (Gold Medalist), PhD (CSE) • DPH, Dip. Geriatric Medicine
+            </p>
+        </div>
+    </footer>
+</body>
+
+</html>

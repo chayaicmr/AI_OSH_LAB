@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI OHS Innovation Lab Portal | Department of Occupational Health, AIIHPH, Kolkata — MoHFW, Govt. of India</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy-deep: #06132b;
+      --navy-mid: #0c234b;
+      --saffron: #ff9933;
+      --india-white: #ffffff;
+      --india-green: #138808;
+      --gold: #eab308;
+      --gold-soft: #fde68a;
+      --cyan-glow: #38bdf8;
+      --page-bg:
+        radial-gradient(circle at 12% 15%, rgba(56, 189, 248, 0.14), transparent 38%),
+        radial-gradient(circle at 88% 20%, rgba(255, 153, 51, 0.11), transparent 38%),
+        radial-gradient(circle at 50% 90%, rgba(19, 136, 8, 0.12), transparent 45%),
+        linear-gradient(150deg, #040d1e 0%, #0a1f44 50%, #071632 100%);
+      --grid-line: rgba(148, 163, 184, 0.05);
+      --utility-bg: #071630;
+      --utility-border: rgba(255, 255, 255, 0.12);
+      --utility-text: #f1f5f9;
+      --control-bg: rgba(255, 255, 255, 0.08);
+      --control-border: rgba(255, 255, 255, 0.22);
+      --select-bg: #0c234b;
+      --select-text: #ffffff;
+      --eyebrow-color: #fde68a;
+      --kicker-bg: rgba(234, 179, 8, 0.12);
+      --kicker-border: rgba(234, 179, 8, 0.35);
+      --title-grad: linear-gradient(135deg, #ffffff 15%, #e0f2fe 55%, #fde68a 95%);
+      --text-main: #f8fafc;
+      --text-secondary: #e2e8f0;
+      --text-muted: #cbd5e1;
+      --card-bg: rgba(13, 31, 66, 0.84);
+      --card-border: rgba(255, 255, 255, 0.14);
+      --card-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      --num-bg: rgba(255, 255, 255, 0.07);
+      --num-border: rgba(255, 255, 255, 0.14);
+      --num-text: #e2e8f0;
+      --card-divider: rgba(255, 255, 255, 0.1);
+      --pi-badge-bg: rgba(234, 179, 8, 0.16);
+      --pi-badge-border: rgba(234, 179, 8, 0.42);
+      --pi-badge-text: #fde68a;
+      --qual-bg: rgba(56, 189, 248, 0.14);
+      --qual-text: #bae6fd;
+      --footer-bg: rgba(4, 12, 28, 0.72);
+      --footer-border: rgba(255, 255, 255, 0.08);
+      --footer-text: #94a3b8;
+      --footer-strong: #e2e8f0;
+    }
+
+    html[data-theme="day"] {
+      --page-bg:
+        radial-gradient(circle at 12% 15%, rgba(14, 165, 233, 0.09), transparent 42%),
+        radial-gradient(circle at 88% 20%, rgba(255, 153, 51, 0.09), transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(19, 136, 8, 0.08), transparent 46%),
+        linear-gradient(155deg, #f8fafc 0%, #eef2f7 52%, #e2e8f0 100%);
+      --grid-line: rgba(15, 23, 42, 0.045);
+      --utility-bg: #f1f5f9;
+      --utility-border: #cbd5e1;
+      --utility-text: #0f172a;
+      --control-bg: #ffffff;
+      --control-border: #cbd5e1;
+      --select-bg: #ffffff;
+      --select-text: #0f172a;
+      --eyebrow-color: #b45309;
+      --kicker-bg: #fef3c7;
+      --kicker-border: #f59e0b;
+      --title-grad: linear-gradient(135deg, #06132b 15%, #1e3a8a 60%, #0f172a 95%);
+      --text-main: #0f172a;
+      --text-secondary: #1e293b;
+      --text-muted: #475569;
+      --card-bg: rgba(255, 255, 255, 0.96);
+      --card-border: #cbd5e1;
+      --card-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+      --num-bg: #f1f5f9;
+      --num-border: #cbd5e1;
+      --num-text: #1e293b;
+      --card-divider: #e2e8f0;
+      --pi-badge-bg: #fef3c7;
+      --pi-badge-border: #f59e0b;
+      --pi-badge-text: #92400e;
+      --qual-bg: #e0f2fe;
+      --qual-text: #075985;
+      --footer-bg: #e2e8f0;
+      --footer-border: #cbd5e1;
+      --footer-text: #334155;
+      --footer-strong: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: "Inter", "Noto Sans Devanagari", "Nirmala UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--navy-deep);
+      color: var(--text-main);
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      position: relative;
+      background: var(--page-bg);
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 44px 44px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .tricolor-strip {
+      position: relative;
+      z-index: 12;
+      height: 5px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--saffron) 0%, var(--saffron) 33.33%, var(--india-white) 33.33%, var(--india-white) 66.66%, var(--india-green) 66.66%, var(--india-green) 100%);
+    }
+
+    .gov-utility-bar {
+      position: relative;
+      z-index: 12;
+      background: var(--utility-bg);
+      border-bottom: 1px solid var(--utility-border);
+      padding: 0.42rem 1.5rem;
+      font-size: 0.8rem;
+      color: var(--utility-text);
+      transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .gov-utility-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .gov-top-identity {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--utility-text);
+    }
+
+    .gov-flag-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, var(--saffron) 33%, #fff 33%, #fff 66%, var(--india-green) 66%);
+      box-shadow: 0 0 0 1px rgba(100, 116, 139, 0.45);
+      flex-shrink: 0;
+    }
+
+    .utility-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    /* Day / Night Mode Toggle Pill */
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.2rem;
+      border-radius: 999px;
+      background: var(--control-bg);
+      border: 1px solid var(--control-border);
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--utility-text);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .theme-toggle-btn:hover {
+      border-color: var(--gold);
+    }
+
+    .theme-toggle-btn:focus-visible {
+      outline: 2px solid var(--cyan-glow);
+      outline-offset: 2px;
+    }
+
+    .theme-opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.22rem 0.62rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      opacity: 0.68;
+      transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+    }
+
+    html[data-theme="day"] .theme-opt-day {
+      background: #0c234b;
+      color: #fde047;
+      opacity: 1;
+    }
+
+    html[data-theme="night"] .theme-opt-night {
+      background: #fbbf24;
+      color: #06132b;
+      opacity: 1;
+    }
+
+    .lang-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--control-bg);
+      border: 1px solid var(--control-border);
+      border-radius: 8px;
+      padding: 0.22rem 0.55rem;
+    }
+
+    .lang-switcher label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--eyebrow-color);
+      white-space: nowrap;
+    }
+
+    .lang-switcher select {
+      background: var(--select-bg);
+      color: var(--select-text);
+      border: 1px solid var(--control-border);
+      border-radius: 6px;
+      padding: 0.22rem 0.5rem;
+      font-size: 0.8rem;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .lang-switcher select:focus-visible {
+      border-color: var(--cyan-glow);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+    }
+
+    .gov-header {
+      position: relative;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.98);
+      border-bottom: 3px solid var(--gold);
+      box-shadow: 0 10px 30px rgba(2, 6, 23, 0.25);
+      padding: 0.7rem 1.5rem;
+    }
+
+    .gov-header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .logo-wrap {
+      display: flex;
+      align-items: center;
+      flex: 1 1 380px;
+    }
+
+    .logo-wrap img {
+      max-height: 70px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .ministry-tag {
+      text-align: end;
+      color: #0f172a;
+      border-inline-start: 3px solid var(--navy-mid);
+      padding-inline-start: 0.9rem;
+    }
+
+    .ministry-tag .ministry-title {
+      font-size: 0.86rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--navy-mid);
+      line-height: 1.25;
+    }
+
+    .ministry-tag .govt-sub {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #334155;
+      margin-top: 2px;
+      line-height: 1.3;
+    }
+
+    .back-banner-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.58rem 1.15rem;
+      border-radius: 999px;
+      background: #0c234b;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: background 0.2s ease, transform 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .back-banner-link:hover {
+      background: #163a78;
+      transform: translateY(-1px);
+    }
+
+    .back-banner-link:focus-visible {
+      outline: 3px solid #38bdf8;
+      outline-offset: 2px;
+    }
+
+    /* Main Content */
+    main {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2.15rem 1.5rem 2.75rem;
+    }
+
+    .portal-hero {
+      text-align: center;
+      margin-bottom: 2.2rem;
+    }
+
+    .portal-kicker {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--eyebrow-color);
+      background: var(--kicker-bg);
+      border: 1px solid var(--kicker-border);
+      padding: 0.38rem 1rem;
+      border-radius: 999px;
+      margin-bottom: 0.85rem;
+    }
+
+    .portal-hero h1 {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 800;
+      background: var(--title-grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 0.6rem;
+      line-height: 1.2;
+    }
+
+    .portal-subtitle {
+      font-size: clamp(0.95rem, 1.4vw, 1.06rem);
+      color: var(--text-muted);
+      max-width: 880px;
+      margin: 0 auto;
+      line-height: 1.65;
+    }
+
+    .portal-subtitle strong {
+      color: var(--text-main);
+    }
+
+    /* 8-Module Grid */
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .module-btn {
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-decoration: none;
+      color: inherit;
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 1.6rem 1.55rem 1.45rem;
+      backdrop-filter: blur(14px);
+      box-shadow: var(--card-shadow);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+      overflow: hidden;
+    }
+
+    .module-btn::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: var(--accent);
+      opacity: 0.92;
+    }
+
+    .module-btn:hover {
+      transform: translateY(-6px);
+      border-color: var(--accent);
+      box-shadow:
+        0 24px 50px rgba(0, 0, 0, 0.22),
+        0 0 28px var(--accent-soft);
+    }
+
+    .module-btn:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .mod-chaya      { --accent: #f59e0b; --accent-soft: rgba(245, 158, 11, 0.22); }
+    .mod-safesphere { --accent: #38bdf8; --accent-soft: rgba(56, 189, 248, 0.22); }
+    .mod-episense   { --accent: #a855f7; --accent-soft: rgba(168, 85, 247, 0.22); }
+    .mod-air        { --accent: #10b981; --accent-soft: rgba(16, 185, 129, 0.22); }
+    .mod-firstaid   { --accent: #f43f5e; --accent-soft: rgba(244, 63, 94, 0.22); }
+    .mod-pulmoview  { --accent: #06b6d4; --accent-soft: rgba(6, 182, 212, 0.22); }
+    .mod-aloha      { --accent: #f97316; --accent-soft: rgba(249, 115, 22, 0.22); }
+    .mod-mental     { --accent: #f472b6; --accent-soft: rgba(244, 114, 182, 0.22); }
+
+    /* High-contrast module accents for Day Mode */
+    html[data-theme="day"] .mod-chaya      { --accent: #b45309; --accent-soft: rgba(180, 83, 9, 0.14); }
+    html[data-theme="day"] .mod-safesphere { --accent: #0284c7; --accent-soft: rgba(2, 132, 199, 0.14); }
+    html[data-theme="day"] .mod-episense   { --accent: #7e22ce; --accent-soft: rgba(126, 34, 206, 0.14); }
+    html[data-theme="day"] .mod-air        { --accent: #047857; --accent-soft: rgba(4, 120, 87, 0.14); }
+    html[data-theme="day"] .mod-firstaid   { --accent: #be123c; --accent-soft: rgba(190, 18, 60, 0.14); }
+    html[data-theme="day"] .mod-pulmoview  { --accent: #0e7490; --accent-soft: rgba(14, 116, 144, 0.14); }
+    html[data-theme="day"] .mod-aloha      { --accent: #c2410c; --accent-soft: rgba(194, 65, 12, 0.14); }
+    html[data-theme="day"] .mod-mental     { --accent: #be185d; --accent-soft: rgba(190, 24, 93, 0.14); }
+
+    .mod-mental::before {
+      background: linear-gradient(90deg, #f472b6 0%, #38bdf8 100%);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.2rem;
+    }
+
+    .icon-box {
+      width: 54px;
+      height: 54px;
+      border-radius: 15px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      border: 1px solid var(--card-border);
+      color: var(--accent);
+      transition: transform 0.25s ease;
+    }
+
+    .module-btn:hover .icon-box {
+      transform: scale(1.07);
+    }
+
+    .module-num {
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 0.32rem 0.72rem;
+      border-radius: 999px;
+      background: var(--num-bg);
+      border: 1px solid var(--num-border);
+      color: var(--num-text);
+    }
+
+    .module-title {
+      font-size: 1.42rem;
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+      margin-bottom: 0.45rem;
+    }
+
+    .module-desc {
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: var(--text-muted);
+      margin-bottom: 1.45rem;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 1rem;
+      border-top: 1px solid var(--card-divider);
+    }
+
+    .enter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .launch-circle {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      transition: transform 0.22s ease, background 0.22s ease, color 0.22s ease;
+    }
+
+    .module-btn:hover .launch-circle {
+      transform: translateX(3px);
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .card-footer-dual {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--card-divider);
+    }
+
+    .dual-link-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.58rem 0.8rem;
+      border-radius: 12px;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .dual-link-btn.dual-link-demo {
+      color: var(--text-main);
+      background: var(--num-bg);
+      border-color: var(--num-border);
+    }
+
+    .dual-link-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+
+    .dual-link-btn:hover .launch-circle {
+      transform: translateX(3px);
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .dual-link-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* Leadership Attribution Strip */
+    .leadership-strip {
+      margin-top: 2.25rem;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .leader-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 1.25rem 1.4rem;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .inv-role-pill {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 0.24rem 0.65rem;
+      border-radius: 999px;
+      background: var(--pi-badge-bg);
+      border: 1px solid var(--pi-badge-border);
+      color: var(--pi-badge-text);
+      margin-bottom: 0.15rem;
+    }
+
+    .inv-name {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .inv-qual {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 0.77rem;
+      font-weight: 700;
+      padding: 0.18rem 0.58rem;
+      border-radius: 6px;
+      background: var(--qual-bg);
+      color: var(--qual-text);
+      margin-bottom: 0.2rem;
+    }
+
+    .inv-desig-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.18rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.42;
+    }
+
+    .inv-desig-list li:first-child {
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    footer {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 1.1rem 1.5rem;
+      font-size: 0.83rem;
+      color: var(--footer-text);
+      border-top: 1px solid var(--footer-border);
+      background: var(--footer-bg);
+      line-height: 1.55;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    footer strong {
+      color: var(--footer-strong);
+    }
+
+    @media (max-width: 1180px) {
+      .modules-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 880px) {
+      .gov-header-inner {
+        justify-content: center;
+      }
+      .header-actions {
+        justify-content: center;
+      }
+      .ministry-tag {
+        text-align: center;
+        border-inline-start: none;
+        padding-inline-start: 0;
+      }
+      .leadership-strip {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 660px) {
+      .modules-grid {
+        grid-template-columns: 1fr;
+      }
+      .gov-utility-inner {
+        justify-content: center;
+      }
+      .utility-controls {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="tricolor-strip" aria-hidden="true"></div>
+
+  <!-- Government of India Top Utility, Day/Night & Language Bar -->
+  <div class="gov-utility-bar">
+    <div class="gov-utility-inner">
+      <div class="gov-top-identity">
+        <span class="gov-flag-dot" aria-hidden="true"></span>
+        <span data-i18n="govTop">Government of India • Ministry of Health &amp; Family Welfare</span>
+      </div>
+      <div class="utility-controls">
+        <button
+          type="button"
+          id="theme-toggle-btn"
+          class="theme-toggle-btn"
+          role="switch"
+          aria-checked="false"
+          aria-label="Toggle Day and Night Mode"
+        >
+          <span class="theme-opt theme-opt-day">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+            <span data-i18n="dayLabel">Day</span>
+          </span>
+          <span class="theme-opt theme-opt-night">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+            <span data-i18n="nightLabel">Night</span>
+          </span>
+        </button>
+
+        <div class="lang-switcher">
+          <label for="gov-lang-select">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span data-i18n="langLabel">Language</span>
+          </label>
+          <select id="gov-lang-select" aria-label="Select Language"></select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <header class="gov-header">
+    <div class="gov-header-inner">
+      <div class="logo-wrap">
+        <img
+          src="AIIHPH_LOGO_1.png"
+          alt="All India Institute of Hygiene and Public Health, Kolkata"
+        />
+      </div>
+      <div class="header-actions">
+        <div class="ministry-tag">
+          <div class="ministry-title" data-i18n="headerTitle">Department of Occupational Health</div>
+          <div class="govt-sub" data-i18n="headerSub">AIIHPH, Kolkata • Ministry of Health and Family Welfare, Govt. of India</div>
+        </div>
+        <a href="index.html" data-internal-nav class="back-banner-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          <span data-i18n="backBanner">Display Banner</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="portal-hero">
+      <div class="portal-kicker" data-i18n="portalKicker">AI OHS Innovation Lab • Digital Launchpad</div>
+      <h1 data-i18n="portalTitle">Select an Application/Module to Enter</h1>
+      <p class="portal-subtitle" data-i18n-html="portalSubtitle">
+        <strong>Department of Occupational Health, All India Institute of Hygiene &amp; Public Health (AIIH&amp;PH), Kolkata</strong> (Ministry of Health &amp; Family Welfare) &amp; <strong>Regional Labour Institute (RLI), Kolkata</strong> (DGOSH, Ministry of Labour &amp; Employment), <strong>Government of India</strong>.
+      </p>
+    </section>
+
+    <section class="modules-grid" aria-label="AI OHS Innovation Lab Applications">
+      <!-- 1st: CHAYA -->
+      <div class="module-btn mod-chaya">
+        <div>
+          <div class="card-top">
+            <div class="icon-box" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2"></path>
+                <path d="M12 20v2"></path>
+                <path d="m4.93 4.93 1.41 1.41"></path>
+                <path d="m17.66 17.66 1.41 1.41"></path>
+                <path d="M2 12h2"></path>
+                <path d="M20 12h2"></path>
+                <path d="m6.34 17.66-1.41 1.41"></path>
+                <path d="m19.07 4.93-1.41 1.41"></path>
+              </svg>
+            </div>
+            <span class="module-num"><span data-i18n="modPrefix">Module</span> 01</span>
+          </div>
+          <h2 class="module-title">CHAYA</h2>
+          <p class="module-desc" data-i18n="chayaDesc">
+            Climate-Health Heat Adaptation through AI-enabled Digital Twin based Risk Prediction and Peer-Support Systems for Workers Safety &amp; Yield – A Multicentric Implementation Research Study.
+          </p>
+        </div>
+        <div class="card-footer-dual">
+          <a
+            href="modules/chaya/index.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="dual-link-btn"
+          >
+            <span data-i18n="chayaBtn">Enter Chaya Project Website</span>
+            <span class="launch-circle" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </span>
+          </a>
+          <a
+            href="CHAYA_Live_Digital_Twin.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="dual-link-btn dual-link-demo"
+          >
+            <span data-i18n="chayaDemoBtn">Chaya Project Demo</span>
+            <span class="launch-circle" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+            </span>
+          </a>
+        </div>
+      </div>
+
+      <!-- 2nd: SafeSphere -->
+      <a
+        href="modules/SafeSphere/index.html"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="module-btn mod-safesphere"
+      >
+        <div>
+          <div class="card-top">
+            <div class="icon-box" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="m9 12 2 2 4-4"></path>
+              </svg>
+            </div>
+            <span class="module-num"><span data-i18n="modPrefix">Module</span> 02</span>
+          </div>
+          <h2 class="module-title">SafeSphere</h2>
+          <p class="module-desc" data-i18n="safeDesc">
+            Comprehensive industrial safety sphere for hazard identification, workplace protection, and compliance support.
+          </p>
+        </div>
+        <div class="card-footer">
+          <span class="enter-pill" data-i18n="safeBtn">Enter SafeSphere</span>
+          <span class="launch-circle" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </span>
+        </div>
+      </a>
+
+      <!-- 3rd: EpiSense -->
+      <a
+        href="modules/EpiSense/index.html"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="module-btn mod-episense"
+      >
+        <div>
+          <div class="card-top">
+            <div class="icon-box" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 3v18h18"></path>
+                <path d="m19 9-5 5-4-4-3 3"></path>
+              </svg>
+            </div>
+            <span class="module-num"><span data-i18n="modPrefix">Module</span> 03</span>
+          </div>
+          <h2 class="module-title">EpiSense</h2>
+          <p class="module-desc" data-i18n="epiDesc">
+            Epidemiological intelligence &amp; surveillance analytics for occupational health patterns and insights.
+          </p>
+        </div>
+        <div class="card-footer">
+          <span class="enter-pill" data-i18n="epiBtn">Enter EpiSense</span>
+          <span class="launch-circle" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </span>
+        </div>
+      </a>
+
+      <!-- 4th: AIR QUALITY -->
+      <a
+        href="modules/AIR-QUALITY/index.html"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="module-btn mod-air"
+      >
+        <div>
+          <div class="card-top">
+            <div class="icon-box" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"></path>
+                <path d="M9.6 4.6A2 2 0 1 1 11 8H2"></path>
+                <path d="M12.6 19.4A2 2 0 1 0 14 16H2"></path>
+              </svg>
+            </div>
+            <span class="module-num"><span data-i18n="modPrefix">Module</span> 04</span>
+          </div>
+          <h2 class="module-title">AIR QUALITY</h2>
+          <p class="module-desc" data-i18n="airDesc">
+            Industrial &amp; ambient air quality monitoring, pollutant tracking, and exposure assessment module.
+          </p>
+        </div>
+        <div class="card-footer">
+          <span class="enter-pill" data-i18n="airBtn">Enter AIR QUALITY</span>
+          <span class="launch-circle" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </span>
+        </div>
+      </a>
+
+      <!-- 5th: First Aid -->
+      <a
+        href="modules/First-Aid-Industry/index.html"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="module-btn mod-firstaid"
+      >
+        <div>
+          <div class="card-top">
+            <div class="icon-box" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="7" width="18" height="13" rx="2"></rect>
+                <path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                <path d="M12 10.5v6"></path>
+                <path d="M9 13.5h6"></path>
+              </svg>
+            </div>
+            <span class="module-num"><span data-i18n="modPrefix">Module</span> 05</span>
+          </div>
+          <h2 class="module-title">First Aid</h2>
+          <p class="module-desc" data-i18n="aidDesc">
+            Evidence-Based Guidelines of First Aid for Common Medical Emergencies at Workplace.
+          </p>
+        </div>
+        <div class="card-footer">
+          <span class="enter-pill" data-i18n="aidBtn">Enter First Aid</span>
+          <span class="launch-circle" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </span>
+        </div>
+      </a>
+
+      <!-- 6th: PulmoView -->
+      <a
+        href="modules/ILO_RAD/index.html"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="module-btn mod-pulmoview"
+      >
+        <div>
+          <div class="card-top">
+            <div class="icon-box" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.5 6.8C7.6 6.8 5.2 9.2 4.1 13.2C3.3 16.2 3.5 19.2 5.4 19.8C7.1 20.3 9.4 19.3 10.2 17.8C10.5 17.2 10.5 15.5 10.4 13.2C10.3 10.1 10.3 6.8 9.5 6.8Z" fill="currentColor" fill-opacity="0.14"></path>
+                <path d="M14.5 6.8C16.4 6.8 18.8 9.2 19.9 13.2C20.7 16.2 20.5 19.2 18.6 19.8C16.9 20.3 14.6 19.3 13.8 17.8C13.5 17.2 13.5 15.5 13.6 13.2C13.7 10.1 13.7 6.8 14.5 6.8Z" fill="currentColor" fill-opacity="0.14"></path>
+                <path d="M12 3v6.8"></path>
+                <path d="M12 9.8l-3.2 2.8"></path>
+                <path d="M12 9.8l3.2 2.8"></path>
+                <path d="M8.8 12.6l-1.5 2.4"></path>
+                <path d="M15.2 12.6l1.5 2.4"></path>
+              </svg>
+            </div>
+            <span class="module-num"><span data-i18n="modPrefix">Module</span> 06</span>
+          </div>
+          <h2 class="module-title">PulmoView</h2>
+          <p class="module-desc" data-i18n="pulmoDesc">
+            Systematic recording of abnormalities in chest X-ray as per ILO International Classification of Radiographs of Pneumoconioses.
+          </p>
+        </div>
+        <div class="card-footer">
+          <span class="enter-pill" data-i18n="pulmoBtn">Enter PulmoView</span>
+          <span class="launch-circle" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </span>
+        </div>
+      </a>
+
+      <!-- 7th: ALOHA Threat Zone Analysis -->
+      <a
+        href="modules/ALOHA_BUILDING/index.html"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="module-btn mod-aloha"
+      >
+        <div>
+          <div class="card-top">
+            <div class="icon-box" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                <line x1="12" y1="9" x2="12" y2="13"></line>
+                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+              </svg>
+            </div>
+            <span class="module-num"><span data-i18n="modPrefix">Module</span> 07</span>
+          </div>
+          <h2 class="module-title" data-i18n="alohaTitle">ALOHA Threat Zone Analysis</h2>
+          <p class="module-desc" data-i18n="alohaDesc">
+            An AI-Assisted Tool for Emergency Preparedness and Response Assistance.
+          </p>
+        </div>
+        <div class="card-footer">
+          <span class="enter-pill" data-i18n="alohaBtn">Enter ALOHA Threat Zone</span>
+          <span class="launch-circle" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </span>
+        </div>
+      </a>
+
+      <!-- 8th: Workers Mental Health -->
+      <a
+        href="workers_mental_health.html"
+        data-internal-nav
+        class="module-btn mod-mental"
+      >
+        <div>
+          <div class="card-top">
+            <div class="icon-box" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>
+                <path d="M12 10v4"></path>
+                <path d="M10 12h4"></path>
+              </svg>
+            </div>
+            <span class="module-num"><span data-i18n="modPrefix">Module</span> 08</span>
+          </div>
+          <h2 class="module-title" data-i18n="mhTitle">Workers Mental Health</h2>
+          <p class="module-desc" data-i18n="mhDesc">
+            Multilingual Self-Check Suite for Anxiety (GAD-7), Depression (PHQ-9), Well-Being (WHO-5), Psychological Distress (K10) &amp; 24×7 Tele-MANAS 14416 Support.
+          </p>
+        </div>
+        <div class="card-footer">
+          <span class="enter-pill" data-i18n="mhBtn">Enter Mental Health Check</span>
+          <span class="launch-circle" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </span>
+        </div>
+      </a>
+    </section>
+
+    <!-- Project Leadership Strip -->
+    <section class="leadership-strip" aria-label="Project Investigators">
+      <div class="leader-card">
+        <span class="inv-role-pill" data-i18n="piRole">Principal Investigator</span>
+        <div class="inv-name" data-i18n="piName">Prof. (Dr.) Monalisha Sahu</div>
+        <span class="inv-qual" data-i18n="piQual">MBBS, MD, Global COACH Fellow of Harvard University</span>
+        <ul class="inv-desig-list">
+          <li data-i18n="piDesig1">Project Head &amp; Occupational &amp; Environmental Health Specialist</li>
+          <li data-i18n="piDesig2">Head, Department of Occupational Health</li>
+          <li data-i18n="piDesig3">All India Institute of Hygiene &amp; Public Health (AIIH&amp;PH), Ministry of Health and Family Welfare, Govt. of India</li>
+        </ul>
+      </div>
+
+      <div class="leader-card">
+        <span class="inv-role-pill" data-i18n="copiRole">Co-Principal Investigator</span>
+        <div class="inv-name" data-i18n="copiName">Dr. Arkaprabha Sau</div>
+        <span class="inv-qual" data-i18n="copiQual">MBBS, MD (Gold Medalist), DPH, PhD (Computer Science and Engineering)</span>
+        <ul class="inv-desig-list">
+          <li data-i18n="copiDesig1">Chief AI/ML/IoT Scientist &amp; Occupational Health Specialist</li>
+          <li data-i18n="copiDesig2">Deputy Director (Medical)</li>
+          <li data-i18n="copiDesig3">Regional Labour Institute, Kolkata</li>
+          <li data-i18n="copiDesig4">Directorate General of Occupational Safety and Health, Ministry of Labour and Employment, Govt. of India</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer data-i18n-html="footerText">
+    <strong>AI OHS Innovation Lab</strong> — Department of Occupational Health, All India Institute of Hygiene &amp; Public Health (AIIH&amp;PH), Kolkata (Ministry of Health &amp; Family Welfare) &amp; Regional Labour Institute (RLI), Kolkata (Directorate General of Occupational Safety &amp; Health, Ministry of Labour &amp; Employment), Government of India
+  </footer>
+
+  <script src="lang.js"></script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Industry Guidelines</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../style.css">
+    <style>
+        body {
+            padding-top: 2rem;
+        }
+
+        .page-title {
+            text-align: center;
+            font-family: var(--font-heading);
+            margin-bottom: 3rem;
+            color: var(--text-dark);
+            text-shadow: var(--text-shadow-3d);
+        }
+
+        .sub-tiles-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .industry-tile {
+            background: var(--glass-bg);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 16px;
+            padding: 2rem 1rem;
+            text-align: center;
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            text-decoration: none;
+            color: var(--text-dark);
+        }
+
+        .industry-tile:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.8);
+            box-shadow: 0 15px 30px rgba(31, 38, 135, 0.2);
+        }
+
+        .industry-tile i {
+            font-size: 3rem;
+        }
+
+        .industry-tile h3 {
+            font-family: var(--font-heading);
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin: 0;
+            text-shadow: var(--text-shadow-3d);
+        }
+
+        .top-back {
+            margin-bottom: 3rem;
+            display: inline-flex;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header-controls">
+        <div class="bhashini-plugin-container"></div>
+        <button id="emergencyBtn" onclick="window.location.href='tel:112'"
+            style="background:var(--dont-red);color:white;border:none;padding:0.5rem 1rem;border-radius:20px;font-weight:bold;cursor:pointer;box-shadow:0 2px 10px rgba(255,71,87,0.3);">🚨
+            112</button>
+    </div>
+
+    <div style="max-width: 1000px; margin: 5rem auto 0;">
+        <h1 class="page-title">Industry Specific Guidelines</h1>
+
+        <a href="../index.html"
+            style="text-decoration:none; display:flex; justify-content:center; margin-bottom: 3rem;">
+            <button class="back-button top-back" style="margin-bottom:0;">← Back to Previous Page</button>
+        </a>
+
+        <div class="sub-tiles-container">
+            <a href="Rules/coming_soon.pdf" target="_blank" class="industry-tile">
+                <i>📜</i>
+                <h3>Rules</h3>
+            </a>
+            <a href="Regulations/coming_soon.pdf" target="_blank" class="industry-tile">
+                <i>⚖️</i>
+                <h3>Regulations</h3>
+            </a>
+            <a href="Standards/coming_soon.pdf" target="_blank" class="industry-tile">
+                <i>📏</i>
+                <h3>Standards</h3>
+            </a>
+        </div>
+
+        <a href="../index.html"
+            style="text-decoration:none; display:flex; justify-content:center; margin-top: 3rem; margin-bottom: 3rem;">
+            <button class="back-button top-back" style="margin-bottom:0;">← Back to Previous Page</button>
+        </a>
+    </div>
+
+    <script src="https://translation-plugin.bhashini.co.in/v3/website_translation_utility.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.BhashiniTranslation) {
+                window.BhashiniTranslation.init({
+                    apiKey: "YOUR_API_KEY",
+                    projectId: "YOUR_PROJECT_ID",
+                    containerId: "bhashiniContainer"
+                });
+            }
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI OHS Innovation Lab | Department of Occupational Health, AIIHPH, Kolkata — MoHFW, Govt. of India</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy-deep: #06132b;
+      --navy-mid: #0c234b;
+      --saffron: #ff9933;
+      --india-white: #ffffff;
+      --india-green: #138808;
+      --gold: #eab308;
+      --gold-soft: #fde68a;
+      --cyan-glow: #38bdf8;
+      --page-bg:
+        radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.16), transparent 42%),
+        radial-gradient(circle at 85% 25%, rgba(255, 153, 51, 0.12), transparent 40%),
+        radial-gradient(circle at 50% 88%, rgba(19, 136, 8, 0.14), transparent 45%),
+        linear-gradient(145deg, #040d1e 0%, #0a1f44 48%, #071632 100%);
+      --grid-line: rgba(148, 163, 184, 0.06);
+      --utility-bg: #071630;
+      --utility-border: rgba(255, 255, 255, 0.12);
+      --utility-text: #f1f5f9;
+      --control-bg: rgba(255, 255, 255, 0.08);
+      --control-border: rgba(255, 255, 255, 0.22);
+      --select-bg: #0c234b;
+      --select-text: #ffffff;
+      --banner-bg: linear-gradient(160deg, rgba(15, 36, 74, 0.88) 0%, rgba(8, 22, 48, 0.94) 100%);
+      --banner-border: rgba(255, 255, 255, 0.16);
+      --banner-shadow: 0 30px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      --corner-color: rgba(234, 179, 8, 0.55);
+      --eyebrow-color: #fde68a;
+      --title-grad: linear-gradient(135deg, #fff3e0 0%, #ffb347 28%, #ff9933 65%, #e67e00 100%);
+      --title-glow: drop-shadow(0 0 5px rgba(255, 153, 51, 0.24)) drop-shadow(0 0 12px rgba(230, 126, 0, 0.14));
+      --title-glow-peak: drop-shadow(0 0 9px rgba(255, 179, 71, 0.42)) drop-shadow(0 0 20px rgba(255, 153, 51, 0.26));
+      --blue-hl-text: #60a5fa;
+      --blue-hl-glow: 0 0 8px rgba(56, 189, 248, 0.35);
+      --blue-hl-glow-peak: 0 0 14px rgba(96, 165, 250, 0.95), 0 0 28px rgba(37, 99, 235, 0.8);
+      --text-main: #f8fafc;
+      --text-secondary: #e2e8f0;
+      --text-muted: #cbd5e1;
+      --glass-bg: rgba(13, 31, 66, 0.84);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-shadow: 0 18px 42px rgba(0, 0, 0, 0.38);
+      --glass-hover-border: rgba(253, 230, 138, 0.5);
+      --role-color: #7dd3fc;
+      --pi-badge-bg: rgba(234, 179, 8, 0.16);
+      --pi-badge-border: rgba(234, 179, 8, 0.42);
+      --pi-badge-text: #fde68a;
+      --qual-bg: rgba(56, 189, 248, 0.14);
+      --qual-text: #bae6fd;
+      --divider-inner: rgba(255, 255, 255, 0.12);
+      --pill-bg: rgba(255, 255, 255, 0.06);
+      --pill-border: rgba(255, 255, 255, 0.14);
+      --pill-text: #cbd5e1;
+      --footer-bg: rgba(4, 12, 28, 0.72);
+      --footer-border: rgba(255, 255, 255, 0.08);
+      --footer-text: #94a3b8;
+      --footer-strong: #e2e8f0;
+      --art-ai: #38bdf8;
+      --art-ohs: #ff9933;
+      --art-wellbeing: #2dd4bf;
+      --art-opacity: 0.36;
+    }
+
+    html[data-theme="day"] {
+      --page-bg:
+        radial-gradient(circle at 15% 20%, rgba(14, 165, 233, 0.1), transparent 45%),
+        radial-gradient(circle at 85% 25%, rgba(255, 153, 51, 0.1), transparent 42%),
+        radial-gradient(circle at 50% 88%, rgba(19, 136, 8, 0.09), transparent 48%),
+        linear-gradient(155deg, #f8fafc 0%, #eef2f7 52%, #e2e8f0 100%);
+      --grid-line: rgba(15, 23, 42, 0.05);
+      --utility-bg: #f1f5f9;
+      --utility-border: #cbd5e1;
+      --utility-text: #0f172a;
+      --control-bg: #ffffff;
+      --control-border: #cbd5e1;
+      --select-bg: #ffffff;
+      --select-text: #0f172a;
+      --banner-bg: rgba(255, 255, 255, 0.96);
+      --banner-border: rgba(12, 35, 75, 0.14);
+      --banner-shadow: 0 24px 60px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --corner-color: rgba(180, 83, 9, 0.45);
+      --eyebrow-color: #b45309;
+      --title-grad: linear-gradient(135deg, #b45309 0%, #e67e00 45%, #ff9933 100%);
+      --title-glow: drop-shadow(0 1px 4px rgba(255, 153, 51, 0.16));
+      --title-glow-peak: drop-shadow(0 2px 10px rgba(255, 153, 51, 0.32));
+      --blue-hl-text: #1d4ed8;
+      --blue-hl-glow: 0 0 4px rgba(37, 99, 235, 0.18);
+      --blue-hl-glow-peak: 0 0 12px rgba(37, 99, 235, 0.52), 0 0 22px rgba(59, 130, 246, 0.32);
+      --text-main: #0f172a;
+      --text-secondary: #1e293b;
+      --text-muted: #475569;
+      --glass-bg: rgba(255, 255, 255, 0.96);
+      --glass-border: #cbd5e1;
+      --glass-shadow: 0 14px 36px rgba(15, 23, 42, 0.09);
+      --glass-hover-border: #0c234b;
+      --role-color: #0369a1;
+      --pi-badge-bg: #fef3c7;
+      --pi-badge-border: #f59e0b;
+      --pi-badge-text: #92400e;
+      --qual-bg: #e0f2fe;
+      --qual-text: #075985;
+      --divider-inner: #e2e8f0;
+      --pill-bg: #f1f5f9;
+      --pill-border: #cbd5e1;
+      --pill-text: #1e293b;
+      --footer-bg: #e2e8f0;
+      --footer-border: #cbd5e1;
+      --footer-text: #334155;
+      --footer-strong: #0f172a;
+      --art-ai: #0284c7;
+      --art-ohs: #d97706;
+      --art-wellbeing: #0d9488;
+      --art-opacity: 0.22;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: "Inter", "Noto Sans Devanagari", "Nirmala UI", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--navy-deep);
+      color: var(--text-main);
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      position: relative;
+      background: var(--page-bg);
+    }
+
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(var(--grid-line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 80% 75% at 50% 50%, #000 40%, transparent 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: 0.3;
+      pointer-events: none;
+      z-index: 0;
+      animation: floatOrb 14s ease-in-out infinite alternate;
+    }
+
+    html[data-theme="day"] .orb {
+      opacity: 0.16;
+    }
+
+    .orb-1 {
+      width: 340px;
+      height: 340px;
+      background: #0284c7;
+      top: 12%;
+      left: -80px;
+    }
+
+    .orb-2 {
+      width: 300px;
+      height: 300px;
+      background: #d97706;
+      bottom: 8%;
+      right: -60px;
+      animation-delay: -6s;
+    }
+
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(28px, -24px) scale(1.08); }
+    }
+
+    /* Tricolor & Official GoI Utility Bar */
+    .tricolor-strip {
+      position: relative;
+      z-index: 12;
+      height: 5px;
+      width: 100%;
+      background: linear-gradient(90deg, var(--saffron) 0%, var(--saffron) 33.33%, var(--india-white) 33.33%, var(--india-white) 66.66%, var(--india-green) 66.66%, var(--india-green) 100%);
+    }
+
+    .gov-utility-bar {
+      position: relative;
+      z-index: 12;
+      background: var(--utility-bg);
+      border-bottom: 1px solid var(--utility-border);
+      padding: 0.42rem 1.5rem;
+      font-size: 0.8rem;
+      color: var(--utility-text);
+      transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .gov-utility-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .gov-top-identity {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--utility-text);
+    }
+
+    .gov-flag-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, var(--saffron) 33%, #fff 33%, #fff 66%, var(--india-green) 66%);
+      box-shadow: 0 0 0 1px rgba(100, 116, 139, 0.45);
+      flex-shrink: 0;
+    }
+
+    .utility-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    /* Day / Night Mode Toggle Pill */
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.2rem;
+      border-radius: 999px;
+      background: var(--control-bg);
+      border: 1px solid var(--control-border);
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--utility-text);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .theme-toggle-btn:hover {
+      border-color: var(--gold);
+    }
+
+    .theme-toggle-btn:focus-visible {
+      outline: 2px solid var(--cyan-glow);
+      outline-offset: 2px;
+    }
+
+    .theme-opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.22rem 0.62rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      opacity: 0.68;
+      transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+    }
+
+    html[data-theme="day"] .theme-opt-day {
+      background: #0c234b;
+      color: #fde047;
+      opacity: 1;
+    }
+
+    html[data-theme="night"] .theme-opt-night {
+      background: #fbbf24;
+      color: #06132b;
+      opacity: 1;
+    }
+
+    .lang-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--control-bg);
+      border: 1px solid var(--control-border);
+      border-radius: 8px;
+      padding: 0.22rem 0.55rem;
+    }
+
+    .lang-switcher label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--eyebrow-color);
+      white-space: nowrap;
+    }
+
+    .lang-switcher select {
+      background: var(--select-bg);
+      color: var(--select-text);
+      border: 1px solid var(--control-border);
+      border-radius: 6px;
+      padding: 0.22rem 0.5rem;
+      font-size: 0.8rem;
+      font-family: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .lang-switcher select:focus-visible {
+      border-color: var(--cyan-glow);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.45);
+    }
+
+    /* Institutional White Header */
+    .gov-header {
+      position: relative;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.98);
+      border-bottom: 3px solid var(--gold);
+      box-shadow: 0 10px 35px rgba(2, 6, 23, 0.28);
+      padding: 0.72rem 1.5rem;
+    }
+
+    .gov-header-inner {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .logo-wrap {
+      display: flex;
+      align-items: center;
+      flex: 1 1 420px;
+    }
+
+    .logo-wrap img {
+      max-height: 74px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .ministry-tag {
+      text-align: end;
+      color: #0f172a;
+      border-inline-start: 3px solid var(--navy-mid);
+      padding-inline-start: 1rem;
+      max-width: 520px;
+    }
+
+    .ministry-tag .ministry-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      color: var(--navy-mid);
+      line-height: 1.3;
+    }
+
+    .ministry-tag .govt-sub {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #334155;
+      margin-top: 3px;
+      line-height: 1.35;
+    }
+
+    /* Main Ceremonial Display Banner Stage */
+    main {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.65rem;
+      padding: 1.85rem 1.25rem 2.35rem;
+    }
+
+    .banner-frame {
+      width: 100%;
+      max-width: 1200px;
+      position: relative;
+      border-radius: 28px;
+      padding: clamp(1.85rem, 4vw, 3.2rem) clamp(1.35rem, 3.8vw, 3.2rem);
+      background: var(--banner-bg);
+      border: 1px solid var(--banner-border);
+      box-shadow: var(--banner-shadow);
+      backdrop-filter: blur(18px);
+      overflow: hidden;
+      text-align: center;
+      transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .banner-frame > *:not(.corner):not(.banner-bg-art):not(.banner-motion-canvas) {
+      position: relative;
+      z-index: 2;
+    }
+
+    .banner-motion-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .banner-bg-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+      opacity: var(--art-opacity);
+      mask-image: radial-gradient(ellipse 96% 92% at 50% 50%, rgba(0, 0, 0, 0.32) 26%, rgba(0, 0, 0, 1) 82%);
+      -webkit-mask-image: radial-gradient(ellipse 96% 92% at 50% 50%, rgba(0, 0, 0, 0.32) 26%, rgba(0, 0, 0, 1) 82%);
+    }
+
+    .art-ecg-wave {
+      stroke-dasharray: 14 8;
+      animation: ecgFlow 9s linear infinite;
+    }
+
+    .art-orbit {
+      transform-origin: 600px 245px;
+      animation: artSlowSpin 32s linear infinite;
+    }
+
+    .art-orbit-rev {
+      transform-origin: 600px 245px;
+      animation: artSlowSpinRev 44s linear infinite;
+    }
+
+    .art-ring-left {
+      transform-origin: 145px 245px;
+      animation: artSlowSpin 26s linear infinite;
+    }
+
+    .art-ring-left-rev {
+      transform-origin: 145px 245px;
+      animation: artSlowSpinRev 20s linear infinite;
+    }
+
+    .art-ring-right {
+      transform-origin: 1055px 245px;
+      animation: artSlowSpinRev 28s linear infinite;
+    }
+
+    .art-shield-float {
+      animation: shieldFloat 5.2s ease-in-out infinite;
+    }
+
+    .art-node-pulse {
+      animation: nodeBreath 3s ease-in-out infinite alternate;
+    }
+
+    .art-node-pulse-delay {
+      animation: nodeBreath 3.4s ease-in-out 1.2s infinite alternate;
+    }
+
+    @keyframes ecgFlow {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: -176; }
+    }
+
+    @keyframes artSlowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes artSlowSpinRev {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+
+    @keyframes shieldFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    @keyframes nodeBreath {
+      0% { opacity: 0.45; }
+      100% { opacity: 1; }
+    }
+
+    .corner {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-color: var(--corner-color);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .corner-tl { top: 18px; left: 18px; border-width: 3px 0 0 3px; border-radius: 10px 0 0 0; }
+    .corner-tr { top: 18px; right: 18px; border-width: 3px 3px 0 0; border-radius: 0 10px 0 0; }
+    .corner-bl { bottom: 18px; left: 18px; border-width: 0 0 3px 3px; border-radius: 0 0 0 10px; }
+    .corner-br { bottom: 18px; right: 18px; border-width: 0 3px 3px 0; border-radius: 0 0 10px 0; }
+
+    .lab-eyebrow {
+      font-size: clamp(0.88rem, 1.3vw, 1.02rem);
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--eyebrow-color);
+      margin-bottom: 0.45rem;
+    }
+
+    h1.lab-title {
+      font-family: "Playfair Display", Georgia, serif;
+      font-size: clamp(2rem, 4.3vw, 3.65rem);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: 0.01em;
+      background: var(--title-grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: var(--title-glow);
+      animation: orangeGlowPulse 2.6s ease-in-out infinite;
+      margin-bottom: 0.7rem;
+    }
+
+    @keyframes orangeGlowPulse {
+      0%, 100% {
+        filter: var(--title-glow);
+      }
+      50% {
+        filter: var(--title-glow-peak);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      h1.lab-title,
+      .ai-blue-highlight,
+      .art-ecg-wave,
+      .art-orbit,
+      .art-orbit-rev,
+      .art-ring-left,
+      .art-ring-left-rev,
+      .art-ring-right,
+      .art-shield-float,
+      .art-node-pulse,
+      .art-node-pulse-delay {
+        animation: none;
+      }
+    }
+
+    .lab-fullform {
+      max-width: 1020px;
+      margin: 0 auto 1.65rem;
+      font-size: clamp(0.96rem, 1.45vw, 1.16rem);
+      font-weight: 600;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    .ai-blue-highlight {
+      display: inline-block;
+      margin-top: 0.22rem;
+      color: var(--blue-hl-text);
+      font-weight: 800;
+      text-shadow: var(--blue-hl-glow);
+      animation: blueTextPulse 2.4s ease-in-out infinite;
+    }
+
+    @keyframes blueTextPulse {
+      0%, 100% {
+        text-shadow: var(--blue-hl-glow);
+      }
+      50% {
+        text-shadow: var(--blue-hl-glow-peak);
+      }
+    }
+
+    .divider-crest {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      max-width: 560px;
+      margin: 0 auto 1.65rem;
+    }
+
+    .divider-line {
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(234, 179, 8, 0.7), transparent);
+    }
+
+    .divider-icon {
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+    }
+
+    /* Joint Institutional & Investigator Cards (Below Main Frame) */
+    .collab-box {
+      width: 100%;
+      max-width: 1200px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.35rem;
+      margin: 0 auto;
+    }
+
+    .inst-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 1.35rem 1.45rem;
+      text-align: start;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+      backdrop-filter: blur(14px);
+      box-shadow: var(--glass-shadow);
+      transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+    }
+
+    .inst-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--glass-hover-border);
+    }
+
+    .inst-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.9rem;
+    }
+
+    .inst-badge {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(234, 179, 8, 0.2));
+      border: 1px solid var(--glass-border);
+      color: var(--role-color);
+    }
+
+    .inst-role {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--role-color);
+      margin-bottom: 0.22rem;
+    }
+
+    .inst-name {
+      font-size: 1.04rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.35;
+    }
+
+    .inst-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+      line-height: 1.4;
+    }
+
+    /* Investigator Leadership Block inside each Institutional Card */
+    .investigator-block {
+      border-top: 1px solid var(--divider-inner);
+      padding-top: 0.95rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .inv-role-pill {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 0.24rem 0.65rem;
+      border-radius: 999px;
+      background: var(--pi-badge-bg);
+      border: 1px solid var(--pi-badge-border);
+      color: var(--pi-badge-text);
+      margin-bottom: 0.15rem;
+    }
+
+    .inv-name {
+      font-size: 1.08rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.3;
+    }
+
+    .inv-qual {
+      display: inline-block;
+      align-self: flex-start;
+      font-size: 0.77rem;
+      font-weight: 700;
+      padding: 0.18rem 0.58rem;
+      border-radius: 6px;
+      background: var(--qual-bg);
+      color: var(--qual-text);
+      margin-bottom: 0.2rem;
+    }
+
+    .inv-desig-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.18rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.42;
+    }
+
+    .inv-desig-list li:first-child {
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .joint-statement {
+      max-width: 920px;
+      margin: 0 auto 2rem;
+      font-size: 0.96rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+    }
+
+    .joint-statement strong {
+      color: var(--text-main);
+      font-weight: 700;
+    }
+
+    .cta-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.95rem;
+    }
+
+    .enter-portal-link {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.85rem;
+      padding: 1.1rem 2.55rem;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #06132b;
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 50%, #fbbf24 100%);
+      box-shadow:
+        0 14px 35px rgba(245, 158, 11, 0.38),
+        0 0 0 1px rgba(255, 255, 255, 0.45) inset;
+      overflow: hidden;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    }
+
+    .enter-portal-link::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+      transform: skewX(-20deg);
+      animation: shineSweep 3.8s infinite;
+    }
+
+    @keyframes shineSweep {
+      0%, 55% { left: -120%; }
+      100% { left: 160%; }
+    }
+
+    .enter-portal-link:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow:
+        0 20px 44px rgba(245, 158, 11, 0.5),
+        0 0 0 2px rgba(255, 255, 255, 0.65) inset;
+    }
+
+    .enter-portal-link:focus-visible {
+      outline: 3px solid #38bdf8;
+      outline-offset: 4px;
+    }
+
+    .enter-arrow {
+      display: inline-flex;
+      transition: transform 0.25s ease;
+    }
+
+    .enter-portal-link:hover .enter-arrow {
+      transform: translateX(5px);
+    }
+
+    footer {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 1rem 1.5rem 1.3rem;
+      font-size: 0.83rem;
+      color: var(--footer-text);
+      border-top: 1px solid var(--footer-border);
+      background: var(--footer-bg);
+      line-height: 1.55;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    footer strong {
+      color: var(--footer-strong);
+    }
+
+    @media (max-width: 900px) {
+      .gov-header-inner {
+        justify-content: center;
+        text-align: center;
+      }
+      .ministry-tag {
+        text-align: center;
+        border-inline-start: none;
+        padding-inline-start: 0;
+        border-top: 2px solid #e2e8f0;
+        padding-top: 0.6rem;
+        width: 100%;
+        max-width: none;
+      }
+      .collab-box {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .gov-utility-inner {
+        justify-content: center;
+      }
+      .utility-controls {
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="orb orb-1" aria-hidden="true"></div>
+  <div class="orb orb-2" aria-hidden="true"></div>
+
+  <div class="tricolor-strip" aria-hidden="true"></div>
+
+  <!-- Government of India Top Utility, Day/Night & Language Bar -->
+  <div class="gov-utility-bar">
+    <div class="gov-utility-inner">
+      <div class="gov-top-identity">
+        <span class="gov-flag-dot" aria-hidden="true"></span>
+        <span data-i18n="govTop">Government of India • Ministry of Health &amp; Family Welfare</span>
+      </div>
+      <div class="utility-controls">
+        <button
+          type="button"
+          id="theme-toggle-btn"
+          class="theme-toggle-btn"
+          role="switch"
+          aria-checked="false"
+          aria-label="Toggle Day and Night Mode"
+        >
+          <span class="theme-opt theme-opt-day">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+            <span data-i18n="dayLabel">Day</span>
+          </span>
+          <span class="theme-opt theme-opt-night">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+            <span data-i18n="nightLabel">Night</span>
+          </span>
+        </button>
+
+        <div class="lang-switcher">
+          <label for="gov-lang-select">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span data-i18n="langLabel">Language</span>
+          </label>
+          <select id="gov-lang-select" aria-label="Select Language"></select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Institutional AIIHPH Header -->
+  <header class="gov-header">
+    <div class="gov-header-inner">
+      <div class="logo-wrap">
+        <img
+          src="AIIHPH_LOGO_1.png"
+          alt="All India Institute of Hygiene and Public Health, Kolkata"
+        />
+      </div>
+      <div class="ministry-tag">
+        <div class="ministry-title" data-i18n="headerTitle">Department of Occupational Health</div>
+        <div class="govt-sub" data-i18n="headerSub">AIIHPH, Kolkata • Ministry of Health and Family Welfare, Govt. of India</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="banner-frame" aria-label="AI OHS Innovation Lab Display Banner">
+      <!-- Live Moving AI Neural & Telemetry Canvas -->
+      <canvas id="banner-motion-canvas" class="banner-motion-canvas" aria-hidden="true"></canvas>
+
+      <!-- Animated Representative AI + Occupational Health & Safety SVG Layer -->
+      <svg
+        class="banner-bg-art"
+        viewBox="0 0 1200 500"
+        preserveAspectRatio="xMidYMid slice"
+        fill="none"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id="ecgGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="var(--art-ai)" stop-opacity="0.95" />
+            <stop offset="50%" stop-color="var(--art-wellbeing)" stop-opacity="0.8" />
+            <stop offset="100%" stop-color="var(--art-ohs)" stop-opacity="0.95" />
+          </linearGradient>
+          <path
+            id="ecgPath"
+            d="M 165 395 L 340 395 L 365 395 L 382 358 L 400 426 L 418 334 L 435 412 L 450 395 L 560 395 L 580 395 L 595 365 L 610 420 L 625 344 L 640 408 L 654 395 L 765 395 L 782 360 L 798 422 L 814 340 L 830 410 L 845 395 L 1030 395"
+          />
+          <path id="neuralPacketPathA" d="M55 130 L135 165 L165 235 L255 255 L230 115" />
+          <path id="neuralPacketPathB" d="M60 355 L155 335 L165 235 L85 245 L135 165" />
+        </defs>
+
+        <!-- Left Wing: Ethical & Explainable AI Neural Network + Rotating Telemetry Rings -->
+        <g stroke="var(--art-ai)">
+          <circle cx="145" cy="245" r="145" stroke-width="1.15" stroke-dasharray="7 9" opacity="0.6" class="art-ring-left" />
+          <circle cx="145" cy="245" r="105" stroke-width="1.25" stroke-dasharray="18 10" opacity="0.68" class="art-ring-left-rev" />
+          <circle cx="145" cy="245" r="65" stroke-width="1" stroke-dasharray="3 6" opacity="0.72" class="art-ring-left" />
+
+          <!-- Neural Network Edges -->
+          <path d="M55 130 L135 165 L230 115 M55 130 L85 245 L165 235 L230 115 M85 245 L60 355 L155 335 L165 235 M135 165 L165 235 L255 255 L230 115 M155 335 L255 255 L220 375 M85 245 L155 335 L220 375" stroke-width="1.4" opacity="0.78" />
+          <path d="M230 115 L310 170 L255 255 L320 320" stroke-width="1.15" stroke-dasharray="5 5" opacity="0.6" class="art-ecg-wave" />
+        </g>
+
+        <!-- Neural Nodes with Breathing Glow -->
+        <g fill="var(--art-ai)">
+          <circle cx="55" cy="130" r="5" class="art-node-pulse" />
+          <circle cx="135" cy="165" r="6" class="art-node-pulse-delay" />
+          <circle cx="230" cy="115" r="5" class="art-node-pulse" />
+          <circle cx="85" cy="245" r="6.5" class="art-node-pulse-delay" />
+          <circle cx="165" cy="235" r="7.5" class="art-node-pulse" />
+          <circle cx="255" cy="255" r="6" class="art-node-pulse-delay" />
+          <circle cx="60" cy="355" r="4.5" class="art-node-pulse" />
+          <circle cx="155" cy="335" r="6" class="art-node-pulse-delay" />
+          <circle cx="220" cy="375" r="5" class="art-node-pulse" />
+          <circle cx="310" cy="170" r="4" opacity="0.75" />
+          <circle cx="320" cy="320" r="4" opacity="0.75" />
+        </g>
+
+        <!-- Moving Neural Signal Packets -->
+        <circle r="4" fill="#ffffff" opacity="0.9">
+          <animateMotion dur="4.6s" repeatCount="indefinite">
+            <mpath href="#neuralPacketPathA" />
+          </animateMotion>
+        </circle>
+        <circle r="3.5" fill="var(--art-wellbeing)" opacity="0.9">
+          <animateMotion dur="5.4s" repeatCount="indefinite">
+            <mpath href="#neuralPacketPathB" />
+          </animateMotion>
+        </circle>
+
+        <!-- Center Faint Counter-Rotating Orbital Halos -->
+        <g opacity="0.38">
+          <circle cx="600" cy="245" r="190" stroke="var(--art-wellbeing)" stroke-width="1.1" stroke-dasharray="10 14" class="art-orbit" />
+          <circle cx="600" cy="245" r="245" stroke="var(--art-ai)" stroke-width="1" stroke-dasharray="5 16" class="art-orbit-rev" />
+        </g>
+
+        <!-- Connecting Biosensor / ECG Telemetry Wave + Live Moving Pulse Beacon -->
+        <use href="#ecgPath" stroke="url(#ecgGrad)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="art-ecg-wave" opacity="0.78" />
+        <circle r="4.5" fill="var(--art-wellbeing)" opacity="0.95">
+          <animateMotion dur="4.2s" repeatCount="indefinite">
+            <mpath href="#ecgPath" />
+          </animateMotion>
+        </circle>
+
+        <!-- Right Wing: Floating Occupational Health & Safety Shield + Rotating Halo -->
+        <g stroke="var(--art-ohs)">
+          <circle cx="1055" cy="245" r="145" stroke-width="1.15" stroke-dasharray="7 9" opacity="0.55" class="art-ring-right" />
+          <circle cx="1055" cy="245" r="108" stroke="var(--art-wellbeing)" stroke-width="1.15" stroke-dasharray="14 8" opacity="0.6" class="art-ring-left" />
+
+          <g class="art-shield-float">
+            <!-- Protective Safety Shield -->
+            <path
+              d="M1055 130 L1145 166 V244 C1145 304 1106 346 1055 368 C1004 346 965 304 965 244 V166 Z"
+              stroke="var(--art-ohs)"
+              stroke-width="2"
+              fill="var(--art-ohs)"
+              fill-opacity="0.07"
+            />
+            <path
+              d="M1055 148 L1129 178 V242 C1129 293 1096 328 1055 347 C1014 328 981 293 981 242 V178 Z"
+              stroke="var(--art-wellbeing)"
+              stroke-width="1.25"
+              stroke-dasharray="6 5"
+              class="art-ecg-wave"
+            />
+
+            <!-- Medical Cross inside Shield -->
+            <path
+              d="M1043 198 H1067 V224 H1093 V248 H1067 V274 H1043 V248 H1017 V224 H1043 Z"
+              stroke="var(--art-ohs)"
+              stroke-width="1.8"
+              fill="var(--art-ohs)"
+              fill-opacity="0.12"
+              class="art-node-pulse"
+            />
+            <!-- Mini Pulse inside Shield Base -->
+            <path
+              d="M1006 298 H1030 L1042 280 L1054 316 L1068 286 L1078 298 H1104"
+              stroke="var(--art-wellbeing)"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </g>
+        </g>
+      </svg>
+
+      <span class="corner corner-tl" aria-hidden="true"></span>
+      <span class="corner corner-tr" aria-hidden="true"></span>
+      <span class="corner corner-bl" aria-hidden="true"></span>
+      <span class="corner corner-br" aria-hidden="true"></span>
+
+      <p class="lab-eyebrow" data-i18n="eyebrow">Welcome to the</p>
+      <h1 class="lab-title" data-i18n="labTitle">AI OHS INNOVATION LAB</h1>
+      <p class="lab-fullform" data-i18n-html="labFullform">
+        Explore Innovation in Occupational Health, Safety and Well-being at Workplace with<br /><span class="ai-blue-highlight">Ethical and Explainable Use of Artificial Intelligence</span>
+      </p>
+
+      <div class="divider-crest" aria-hidden="true">
+        <span class="divider-line"></span>
+        <span class="divider-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L15 8.5L22 9.3L17 14L18.2 21L12 17.7L5.8 21L7 14L2 9.3L9 8.5L12 2Z" />
+          </svg>
+        </span>
+        <span class="divider-line"></span>
+      </div>
+
+      <p class="joint-statement" data-i18n-html="jointStatement">
+        An ethical and explainable AI-enabled innovation, training, research and operational platform at <strong>AIIHPH, Kolkata</strong>, under the <strong>Ministry of Health and Family Welfare, Government of India</strong>, jointly developed with <strong>Regional Labour Institute, Kolkata</strong> under the <strong>Ministry of Labour and Employment, Government of India</strong>, empowering workplace health, safety, and well-being.
+      </p>
+
+      <div class="cta-wrap">
+        <a href="portal.html" data-internal-nav class="enter-portal-link" id="enter-portal-btn">
+          <span data-i18n="enterBtn">Enter AI OHS Innovation Lab Suite</span>
+          <span class="enter-arrow" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="collab-box" aria-label="Participating Institutions and Project Leadership">
+      <!-- Left Card: AIIHPH Kolkata + Principal Investigator -->
+      <div class="inst-card">
+        <div class="inst-top">
+          <div class="inst-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21h18" />
+              <path d="M5 21V7l7-4 7 4v14" />
+              <path d="M9 21v-6h6v6" />
+            </svg>
+          </div>
+          <div>
+            <div class="inst-role" data-i18n="inst1Role">Hosted At &amp; Jointly Developed By</div>
+            <div class="inst-name" data-i18n="inst1Name">Department of Occupational Health, AIIH&amp;PH, Kolkata</div>
+            <div class="inst-sub" data-i18n="inst1Sub">All India Institute of Hygiene &amp; Public Health (AIIH&amp;PH) • Ministry of Health and Family Welfare, Govt. of India</div>
+          </div>
+        </div>
+
+        <div class="investigator-block">
+          <span class="inv-role-pill" data-i18n="piRole">Principal Investigator</span>
+          <div class="inv-name" data-i18n="piName">Prof. (Dr.) Monalisha Sahu</div>
+          <span class="inv-qual" data-i18n="piQual">MBBS, MD, Global COACH Fellow of Harvard University</span>
+          <ul class="inv-desig-list">
+            <li data-i18n="piDesig1">Project Head &amp; Occupational &amp; Environmental Health Specialist</li>
+            <li data-i18n="piDesig2">Head, Department of Occupational Health</li>
+            <li data-i18n="piDesig3">All India Institute of Hygiene &amp; Public Health (AIIH&amp;PH), Ministry of Health and Family Welfare, Govt. of India</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Right Card: RLI Kolkata + Co-Principal Investigator -->
+      <div class="inst-card">
+        <div class="inst-top">
+          <div class="inst-badge" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </div>
+          <div>
+            <div class="inst-role" data-i18n="inst2Role">Jointly Developed With</div>
+            <div class="inst-name" data-i18n="inst2Name">Regional Labour Institute (RLI), Kolkata</div>
+            <div class="inst-sub" data-i18n="inst2Sub">Directorate General of Occupational Safety and Health • Ministry of Labour &amp; Employment, Govt. of India</div>
+          </div>
+        </div>
+
+        <div class="investigator-block">
+          <span class="inv-role-pill" data-i18n="copiRole">Co-Principal Investigator</span>
+          <div class="inv-name" data-i18n="copiName">Dr. Arkaprabha Sau</div>
+          <span class="inv-qual" data-i18n="copiQual">MBBS, MD (Gold Medalist), DPH, PhD (Computer Science and Engineering)</span>
+          <ul class="inv-desig-list">
+            <li data-i18n="copiDesig1">Chief AI/ML/IoT Scientist &amp; Occupational Health Specialist</li>
+            <li data-i18n="copiDesig2">Deputy Director (Medical)</li>
+            <li data-i18n="copiDesig3">Regional Labour Institute, Kolkata</li>
+            <li data-i18n="copiDesig4">Directorate General of Occupational Safety and Health, Ministry of Labour and Employment, Govt. of India</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer data-i18n-html="footerText">
+    <strong>AI OHS Innovation Lab</strong> — Department of Occupational Health, All India Institute of Hygiene &amp; Public Health (AIIH&amp;PH), Kolkata (Ministry of Health &amp; Family Welfare) &amp; Regional Labour Institute (RLI), Kolkata (Directorate General of Occupational Safety &amp; Health, Ministry of Labour &amp; Employment), Government of India
+  </footer>
+
+  <script src="lang.js"></script>
+  <script>
+    (function () {
+      const canvas = document.getElementById("banner-motion-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let rafId = null;
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(rect.width, 320);
+        height = Math.max(rect.height, 240);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      const COUNT = 34;
+      const nodes = [];
+      for (let i = 0; i < COUNT; i++) {
+        nodes.push({
+          x: Math.random(),
+          y: Math.random(),
+          vx: (Math.random() - 0.5) * 0.00055,
+          vy: (Math.random() - 0.5) * 0.00055,
+          r: 1.8 + Math.random() * 2.2,
+          tone: i % 3 === 0 ? "ohs" : i % 3 === 1 ? "well" : "ai",
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function palette() {
+        const isDay = document.documentElement.getAttribute("data-theme") === "day";
+        return isDay
+          ? {
+              ai: "rgba(2, 132, 199, 0.35)",
+              ohs: "rgba(217, 119, 6, 0.32)",
+              well: "rgba(13, 148, 136, 0.32)",
+              line: "rgba(2, 132, 199, ",
+              pulse: "rgba(13, 148, 136, 0.55)"
+            }
+          : {
+              ai: "rgba(56, 189, 248, 0.55)",
+              ohs: "rgba(255, 153, 51, 0.52)",
+              well: "rgba(45, 212, 191, 0.5)",
+              line: "rgba(56, 189, 248, ",
+              pulse: "rgba(45, 212, 191, 0.85)"
+            };
+      }
+
+      let tick = 0;
+      function draw() {
+        if (document.hidden) {
+          rafId = requestAnimationFrame(draw);
+          return;
+        }
+        tick += 0.016;
+        ctx.clearRect(0, 0, width, height);
+        const pal = palette();
+        const maxDist = Math.min(width * 0.16, 175);
+
+        // Update positions
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          if (!prefersReduced) {
+            n.x += n.vx;
+            n.y += n.vy;
+            if (n.x < 0.02 || n.x > 0.98) n.vx *= -1;
+            if (n.y < 0.04 || n.y > 0.96) n.vy *= -1;
+          }
+        }
+
+        // Draw synaptic connections & moving data packets
+        for (let i = 0; i < nodes.length; i++) {
+          const a = nodes[i];
+          const ax = a.x * width;
+          const ay = a.y * height;
+
+          for (let j = i + 1; j < nodes.length; j++) {
+            const b = nodes[j];
+            const bx = b.x * width;
+            const by = b.y * height;
+            const dx = ax - bx;
+            const dy = ay - by;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < maxDist) {
+              const strength = 1 - dist / maxDist;
+              // Fade gently near exact center behind text
+              const midX = (ax + bx) * 0.5;
+              const centerDist = Math.abs(midX - width * 0.5) / (width * 0.5);
+              const mask = 0.32 + 0.68 * Math.min(1, centerDist * 1.15);
+
+              ctx.beginPath();
+              ctx.moveTo(ax, ay);
+              ctx.lineTo(bx, by);
+              ctx.strokeStyle = pal.line + (strength * 0.24 * mask).toFixed(3) + ")";
+              ctx.lineWidth = 1;
+              ctx.stroke();
+
+              // Occasional glowing signal packet moving along link
+              if (!prefersReduced && (i + j) % 7 === 0) {
+                const t = (tick * 0.45 + (i * 0.17)) % 1;
+                const px = ax + (bx - ax) * t;
+                const py = ay + (by - ay) * t;
+                ctx.beginPath();
+                ctx.arc(px, py, 1.6, 0, Math.PI * 2);
+                ctx.fillStyle = pal.pulse;
+                ctx.fill();
+              }
+            }
+          }
+        }
+
+        // Draw floating nodes
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          const nx = n.x * width;
+          const ny = n.y * height;
+          const pulseScale = prefersReduced ? 1 : 0.85 + 0.3 * Math.sin(tick * 2 + n.phase);
+          ctx.beginPath();
+          ctx.arc(nx, ny, n.r * pulseScale, 0, Math.PI * 2);
+          ctx.fillStyle = pal[n.tone];
+          ctx.fill();
+        }
+
+        if (!prefersReduced) {
+          rafId = requestAnimationFrame(draw);
+        }
+      }
+
+      resize();
+      window.addEventListener("resize", resize);
+      draw();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Predictive Maintenance | MH Intelligence</title>
+    <link rel="stylesheet" href="../../main.css">
+    <link rel="stylesheet" href="../../bhashini.css">
+    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <!-- ═══ SafeSphere Bhashini Multilingual Widget ═══ -->
+    <div class="bhashini-widget-wrapper bhashini-skip-translation">
+        <div class="bhashini-widget" id="bhashini-trigger">
+            <div class="bhashini-logo-text">अ<span>A</span></div>
+        </div>
+
+        <div class="bhashini-menu" id="bhashini-menu">
+            <div class="bhashini-menu__header">
+                <span class="bhashini-menu__title">Select Language</span>
+                <span class="bhashini-menu__source">Powered by Bhashini AI</span>
+            </div>
+            <div class="bhashini-menu__grid">
+                <button class="lang-option active" data-lang="en">English</button>
+                <button class="lang-option" data-lang="hi">हिन्दी (Hindi)</button>
+                <button class="lang-option" data-lang="bn">বাংলা (Bengali)</button>
+                <button class="lang-option" data-lang="te">తెలుగు (Telugu)</button>
+                <button class="lang-option" data-lang="mr">मराठी (Marathi)</button>
+                <button class="lang-option" data-lang="ta">தமிழ் (Tamil)</button>
+                <button class="lang-option" data-lang="gu">ગુજરાતી (Gujarati)</button>
+                <button class="lang-option" data-lang="kn">కన్నడ (Kannada)</button>
+                <button class="lang-option" data-lang="ml">മലയാളം (Malayalam)</button>
+                <button class="lang-option" data-lang="pa">ਪੰਜਾਬੀ (Punjabi)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Official Bhashini Bridge -->
+    <div id="bhashini-plugin-utility" class="bhashini-plugin-container"></div>
+    <script src="https://translation-plugin.bhashini.co.in/v3/website_translation_utility.js?v=1.3.1"
+        language-icon-color="#10b981"></script>
+    <script src="../../main.js"></script>
+
+    <!-- ═══ Animated Background ═══ -->
+    <div class="bg-aurora">
+        <div class="aurora-orb aurora-orb--green"></div>
+        <div class="aurora-orb aurora-orb--cyan"></div>
+        <div class="aurora-orb aurora-orb--amber"></div>
+    </div>
+    <canvas id="particles-canvas"></canvas>
+
+    <div class="lab-hub-container">
+        <header class="lab-header fade-up">
+            <a href="index.html" class="back-link">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Back to IoT Monitoring Hub
+            </a>
+            <h1 class="lab-title">Predictive <span class="accent">Maintenance</span></h1>
+            <p class="lab-subtitle">IoT Sensor Analytics & Machine Learning Health Modeling</p>
+        </header>
+
+    <main class="container">
+        <div class="dashboard-grid">
+            <!-- Left Column: IoT Charts -->
+            <div class="charts-column">
+                <!-- Vibration Chart -->
+                <div class="glass-panel chart-panel">
+                    <div class="chart-header">
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <span style="font-size: 1.5rem;">📉</span>
+                            <div>
+                                <h3>Vibration Analysis</h3>
+                                <p style="font-size: 0.85rem; margin: 0;">Motor Axis X-Y Telemetry</p>
+                            </div>
+                        </div>
+                        <span class="badge badge-ok" id="vibStatus">Normal</span>
+                    </div>
+                    <div style="flex: 1; position: relative; min-height: 200px;">
+                        <canvas id="vibChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Temperature Chart -->
+                <div class="glass-panel chart-panel">
+                    <div class="chart-header">
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <span style="font-size: 1.5rem;">🌡️</span>
+                            <div>
+                                <h3>Thermal Monitoring</h3>
+                                <p style="font-size: 0.85rem; margin: 0;">Main Bearing Core Temp</p>
+                            </div>
+                        </div>
+                        <span class="badge badge-ok" id="tempStatus">Normal</span>
+                    </div>
+                    <div style="flex: 1; position: relative; min-height: 200px;">
+                        <canvas id="tempChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: AI & Controls -->
+            <div class="sidebar-column">
+                <!-- AI Health Score -->
+                <div class="glass-panel health-display">
+                    <div class="health-ring" id="healthRing" style="border-color: var(--neon-green);">
+                        <span class="health-value" id="healthScore">100%</span>
+                        <span class="health-label">Health</span>
+                    </div>
+
+                    <div class="ai-insight">
+                        <h4 style="color: var(--neon-blue); font-size: 0.9rem; margin-bottom: 0.5rem;">AI DIAGNOSTIC
+                        </h4>
+                        <p id="predictionText" style="font-size: 0.9rem; color: var(--text-main);">
+                            System operating within optimal parameters. No anomalies detected.
+                        </p>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem;">
+                        <div style="background: rgba(255,255,255,0.05); padding: 0.75rem; border-radius: 8px;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted);">Failure Prob.</div>
+                            <div id="probValue" style="font-size: 1.2rem; font-weight: 700; color: var(--neon-green);">
+                                0.1%</div>
+                        </div>
+                        <div style="background: rgba(255,255,255,0.05); padding: 0.75rem; border-radius: 8px;">
+                            <div style="font-size: 0.75rem; color: var(--text-muted);">Est. RUL</div>
+                            <div id="rulValue" style="font-size: 1.2rem; font-weight: 700;">> 1 Year</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Simulation Controls -->
+                <div class="glass-panel">
+                    <h3 style="font-size: 1.1rem; margin-bottom: 1.5rem;">🛠️ Simulation Controls</h3>
+
+                    <div class="control-group">
+                        <div class="control-header">
+                            <span>Bearing Wear</span>
+                            <span class="value-display" id="wearValue">0%</span>
+                        </div>
+                        <input type="range" id="wearSlider" min="0" max="100" value="0">
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-header">
+                            <span>Temperature Input</span>
+                            <span class="value-display" id="tempValue">45°C</span>
+                        </div>
+                        <input type="range" id="tempSlider" min="20" max="120" value="45">
+                    </div>
+
+                    <div class="control-group">
+                        <div class="control-header">
+                            <span>Vibration Input</span>
+                            <span class="value-display" id="vibValue">0.5 mm/s</span>
+                        </div>
+                        <input type="range" id="vibSlider" min="0" max="10" step="0.1" value="0.5">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="dev-profile">
+            <p style="font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem;">
+                Engineered By</p>
+            <h3 class="dev-name">Dr. Arkaprabha Sau</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); max-width: 500px; margin: 0 auto;">
+                MBBS, MD (Gold Medalist), PhD (CSE) • DPH, Dip. Geriatric Medicine
+            </p>
+        </div>
+    </footer>
+
+    <script src="maintenance.js"></script>
+</body>
+
+</html>
