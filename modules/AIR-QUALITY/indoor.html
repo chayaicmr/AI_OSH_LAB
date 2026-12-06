@@ -1384,15 +1384,17 @@
 
       // Evaluation & Warning Rules
       function evaluateTemp(t) {
-        const hi37 = fmtTemp(37);
-        const r32 = fmtTemp(32);
-        const r28 = fmtTemp(28);
-        const r16 = fmtTemp(16);
-        if (t >= 37) return { level: "danger", badge: "Extreme Heat", pct: 95, msg: `Critical indoor heat (≥${hi37}). Immediate cooling & work stoppage for heavy tasks.` };
-        if (t >= 32) return { level: "warning", badge: "High Heat", pct: 75, msg: `Elevated thermal load (${r32}–${hi37}). Activate fans/AC and enforce hydration breaks.` };
-        if (t >= 28) return { level: "caution", badge: "Warm", pct: 52, msg: `Slightly warm (${r28}–${r32}). Ensure cross-ventilation and drinking water access.` };
-        if (t < 16) return { level: "caution", badge: "Cool", pct: 22, msg: `Cool indoor air (<${r16}). Provide light thermal protection if sedentary.` };
-        return { level: "optimal", badge: "Optimal", pct: 35, msg: `Comfortable indoor thermal range (${r16}–${r28}) for occupational activity.` };
+        const t37 = fmtTemp(37);
+        const t32 = fmtTemp(32);
+        const t28 = fmtTemp(28);
+        const t24 = fmtTemp(24);
+        const t18 = fmtTemp(18);
+        if (t >= 37) return { level: "danger", badge: "Extreme Heat", pct: 95, msg: `Critical indoor heat (≥${t37}). Immediate cooling & work stoppage for heavy tasks.` };
+        if (t >= 32) return { level: "warning", badge: "High Heat", pct: 78, msg: `Elevated thermal load (${t32}–${t37}). Activate fans/AC and enforce hydration breaks.` };
+        if (t > 28) return { level: "caution", badge: "Warm", pct: 58, msg: `Slightly warm (${t28}–${t32}). Ensure cross-ventilation and drinking water access.` };
+        if (t < 18) return { level: "caution", badge: "Cold", pct: 18, msg: `Cold indoor air (<${t18}). Provide warm clothing or heating for sedentary staff.` };
+        if (t < 24) return { level: "caution", badge: "Cool", pct: 28, msg: `Cool indoor air (<${t24}). Acceptable for active work; light layers advised for desk tasks.` };
+        return { level: "optimal", badge: "Optimal", pct: 42, msg: `Comfortable indoor thermal range (${t24}–${t28}) for occupational activity.` };
       }
 
       function evaluateHum(rh) {
