@@ -1259,11 +1259,21 @@
         }
       }
 
-      // Theme sync
-      function applyUiTheme(mode) {
+      // Theme sync (automatic Day 06:00-18:00 / Night 18:00-06:00 with manual session toggle)
+      let lastAutoPhase = null;
+      let manualThemeOverride = false;
+
+      function getTimeBasedPhase(now = new Date()) {
+        const hour = now.getHours();
+        return (hour >= 6 && hour < 18) ? "day" : "night";
+      }
+
+      function applyUiTheme(mode, persistOverride = false) {
         const theme = mode === "night" ? "night" : "day";
         document.documentElement.setAttribute("data-theme", theme);
-        try { localStorage.setItem(STORAGE_THEME_KEY, theme); } catch (_) {}
+        if (persistOverride) {
+          manualThemeOverride = true;
+        }
         const dayOpt = els.uiThemeToggle.querySelector(".theme-day");
         const nightOpt = els.uiThemeToggle.querySelector(".theme-night");
         dayOpt.classList.toggle("active", theme === "day");
@@ -1274,10 +1284,7 @@
       (function initThemeAndUrl() {
         const params = new URLSearchParams(window.location.search);
         const paramEp = params.get("endpoint");
-        let savedTheme = "day";
         try {
-          const st = localStorage.getItem(STORAGE_THEME_KEY);
-          if (st === "night" || st === "day") savedTheme = st;
           const savedEp = localStorage.getItem(STORAGE_ENDPOINT_KEY);
           if (paramEp) els.espUrlInput.value = paramEp;
           else if (savedEp && savedEp !== "http://192.168.4.1/data") els.espUrlInput.value = savedEp;
@@ -1286,7 +1293,9 @@
           const savedGasUnit = localStorage.getItem(STORAGE_GAS_UNIT_KEY);
           if (savedGasUnit === "mgm3" || savedGasUnit === "ppm") gasUnit = savedGasUnit;
         } catch (_) {}
-        applyUiTheme(savedTheme);
+        const initialPhase = getTimeBasedPhase();
+        lastAutoPhase = initialPhase;
+        applyUiTheme(initialPhase, false);
         syncUnitButtons();
 
         if (els.chromeFlashText && typeof navigator !== "undefined") {
@@ -1329,7 +1338,7 @@
 
       els.uiThemeToggle.addEventListener("click", () => {
         const current = document.documentElement.getAttribute("data-theme");
-        applyUiTheme(current === "day" ? "night" : "day");
+        applyUiTheme(current === "day" ? "night" : "day", true);
       });
 
       // Live Date, Time & Day/Night Indicator
@@ -1348,8 +1357,16 @@
           year: "numeric"
         });
 
-        const hour = now.getHours();
-        const isDaytime = hour >= 6 && hour < 18;
+        const phase = getTimeBasedPhase(now);
+        const isDaytime = phase === "day";
+        if (phase !== lastAutoPhase) {
+          lastAutoPhase = phase;
+          manualThemeOverride = false;
+        }
+        if (!manualThemeOverride && document.documentElement.getAttribute("data-theme") !== phase) {
+          applyUiTheme(phase, false);
+        }
+
         els.dayNightChip.classList.toggle("day-phase-day", isDaytime);
         els.dayNightChip.classList.toggle("day-phase-night", !isDaytime);
         els.dayNightIcon.textContent = isDaytime ? "☀️" : "🌙";
