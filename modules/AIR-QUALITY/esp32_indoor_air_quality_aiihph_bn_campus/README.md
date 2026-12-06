@@ -71,14 +71,13 @@ MQ-135 AO ────[ R1 = 1 kΩ ]────┬────► ESP32 GPIO 34
 1. **Install Arduino Libraries** (via Arduino IDE Library Manager):
    - **DHT sensor library** by Adafruit
    - **Adafruit Unified Sensor** by Adafruit
-   - Built-in ESP32 Arduino Core libraries: `WiFi`, `WebServer`, `ESPmDNS`, `DNSServer`
+   - Built-in ESP32 Arduino Core libraries: `WiFi`, `WebServer`, `ESPmDNS`, `DNSServer`, `Preferences`
 
-2. **Configure Wi-Fi Credentials** in [`esp32_indoor_air_quality_aiihph_bn_campus.ino`](./esp32_indoor_air_quality_aiihph_bn_campus.ino):
-   ```cpp
-   const char* WIFI_SSID = "YOUR_WIFI_SSID";
-   const char* WIFI_PASS = "YOUR_WIFI_PASSWORD";
-   ```
-   *(If `WIFI_SSID` is left as `"YOUR_WIFI_SSID"` or cannot connect within 12 s, the ESP32 automatically starts standalone SoftAP `AIOHS-AIIHPH` and still resolves `http://aiohs-aiihph.local/data`.)*
+2. **Wi-Fi Setup (No Reflashing Needed When Switching Networks):**
+   - Optional default credentials (`DEFAULT_WIFI_SSID` / `DEFAULT_WIFI_PASS`) can be set in [`esp32_indoor_air_quality_aiihph_bn_campus.ino`](./esp32_indoor_air_quality_aiihph_bn_campus.ino), or left as `"YOUR_WIFI_SSID"`.
+   - If the saved Wi-Fi is unreachable within 12 s, the ESP32 automatically starts standalone AP **`AIOHS-AIIHPH`** (password `ai_ohs_lab_123`).
+   - Connect your computer/phone to **`AIOHS-AIIHPH`**, open **`http://aiohs-aiihph.local/wifi`** (or **`http://192.168.4.1/wifi`**), select your new Wi-Fi network, enter its password, and click **Save & Connect**. Credentials are saved persistently in ESP32 flash (`Preferences`) across reboots.
+   - You can also switch Wi-Fi networks anytime while connected by visiting **`http://aiohs-aiihph.local/wifi`**.
 
 3. **MQ-135 Burn-in, Voltage Divider & Calibration**:
    - Allow **24 hours of continuous pre-heating (burn-in)** in clean outdoor air for stable ppm readings.
@@ -92,10 +91,11 @@ MQ-135 AO ────[ R1 = 1 kΩ ]────┬────► ESP32 GPIO 34
 - **Fixed Text URL (Both Wi-Fi STA & Standalone SoftAP):**
   - `http://aiohs-aiihph.local/data` (JSON telemetry)
   - `http://aiohs-aiihph.local/` (Built-in live dashboard + clean-air calibration button)
+  - `http://aiohs-aiihph.local/wifi` (Wi-Fi scanner & network setup portal)
   - `http://aiohs-aiihph.local/calibrate` (Re-zero MQ-135 clean-air baseline to `415 ppm`)
-- **Standalone SoftAP Fallback** (starts automatically if no configured router Wi-Fi is available):
+- **Standalone SoftAP Fallback** (starts automatically if saved Wi-Fi is unavailable):
   - SSID: **`AIOHS-AIIHPH`** | Password: **`ai_ohs_lab_123`**
-  - Endpoints: `http://aiohs-aiihph.local/data` or `http://192.168.4.1/data`
+  - Endpoints: `http://aiohs-aiihph.local/data` or `http://192.168.4.1/wifi`
 
 Example JSON response from `/data` (CORS & Private Network Access enabled):
 
