@@ -30,6 +30,10 @@ let buildingsLayer = null;
 let sourcePointLayer = null;
 let threatZonesGeoJSON = null;
 let currentZoneMetrics = null;
+let currentCumulativeZones = null;
+let lastFetchedBuildingsGeoJSON = null;
+let overlapThreshold = 0; // 0 = Any (>0%), 0.25 = >=25%, 0.5 = >50%
+let preferredOverpassEndpointIdx = 0;
 
 // Load India States
 fetch('INDIA/INDIA_STATES.geojson')
@@ -71,6 +75,25 @@ const areaExclYellow = document.getElementById('area-excl-yellow');
 const themeToggle = document.getElementById('theme-toggle');
 const themeDayOption = themeToggle ? themeToggle.querySelector('.theme-day') : null;
 const themeNightOption = themeToggle ? themeToggle.querySelector('.theme-night') : null;
+const overlapThresholdGroup = document.getElementById('overlap-threshold-group');
+
+if (overlapThresholdGroup) {
+    overlapThresholdGroup.addEventListener('click', function (e) {
+        const btn = e.target.closest('.precision-btn');
+        if (!btn) return;
+        const nextThreshold = parseFloat(btn.getAttribute('data-threshold'));
+        if (!Number.isFinite(nextThreshold) || nextThreshold === overlapThreshold) return;
+
+        overlapThreshold = nextThreshold;
+        overlapThresholdGroup.querySelectorAll('.precision-btn').forEach(b => {
+            b.classList.toggle('active', b === btn);
+        });
+
+        if (lastFetchedBuildingsGeoJSON && threatZonesGeoJSON) {
+            analyzeImpact(lastFetchedBuildingsGeoJSON);
+        }
+    });
+}
 
 function applyTheme(mode) {
     const isDay = mode === 'day';
@@ -227,17 +250,67 @@ function formatArea(areaM2) {
     return `${Math.round(areaM2).toLocaleString()} m²`;
 }
 
+function repairPolygonFeature(feature) {
+    if (!feature || !feature.geometry) return null;
+    const gType = feature.geometry.type;
+    if (gType !== 'Polygon' && gType !== 'MultiPolygon') return null;
+
+    const baseProps = feature.properties ? Object.assign({}, feature.properties) : {};
+    let cleaned;
+    try {
+        cleaned = turf.cleanCoords({
+            type: 'Feature',
+            properties: baseProps,
+            geometry: feature.geometry
+        });
+    } catch (e) {
+        cleaned = {
+            type: 'Feature',
+            properties: baseProps,
+            geometry: feature.geometry
+        };
+    }
+
+    try {
+        const flattened = turf.flatten(cleaned);
+        const simpleParts = [];
+        for (const poly of flattened.features) {
+            if (!poly.geometry || !poly.geometry.coordinates || poly.geometry.coordinates.length === 0) continue;
+            const outerRing = poly.geometry.coordinates[0];
+            if (!outerRing || outerRing.length < 4) continue;
+            try {
+                const kinks = turf.kinks(poly);
+                if (kinks && kinks.features && kinks.features.length > 0) {
+                    const unkinked = turf.unkinkPolygon(poly);
+                    for (const part of unkinked.features) {
+                        if (turf.area(part) > 0.1) simpleParts.push(part);
+                    }
+                    continue;
+                }
+            } catch (e) { }
+            if (turf.area(poly) > 0.1) simpleParts.push(poly);
+        }
+        if (simpleParts.length === 0) return null;
+        let merged = simpleParts[0];
+        for (let i = 1; i < simpleParts.length; i++) {
+            try {
+                const u = turf.union(merged, simpleParts[i]);
+                if (u) merged = u;
+            } catch (e) { }
+        }
+        merged.properties = baseProps;
+        return merged;
+    } catch (e) {
+        return cleaned;
+    }
+}
+
 function cleanZoneFeature(feature) {
-    const polyFeature = {
+    return repairPolygonFeature(feature) || {
         type: 'Feature',
         properties: {},
         geometry: feature.geometry
     };
-    try {
-        return turf.cleanCoords(polyFeature);
-    } catch (e) {
-        return polyFeature;
-    }
 }
 
 function unionFeatures(featureList) {
@@ -306,6 +379,13 @@ function computeZoneMetrics(geojson, sourcePoint) {
 
     const innerForYellow = unionFeatures([unions.red, unions.orange].filter(Boolean));
     const innerForYellowArea = innerForYellow ? turf.area(innerForYellow) : 0;
+    const cumYellow = unionFeatures([unions.red, unions.orange, unions.yellow].filter(Boolean));
+
+    currentCumulativeZones = {
+        red: unions.red,
+        orange: innerForYellow,
+        yellow: cumYellow
+    };
 
     const exclAreas = {
         red: totalAreas.red,
@@ -367,6 +447,8 @@ function processKML(kmlText) {
         }
 
         threatZonesGeoJSON = geojson;
+        lastFetchedBuildingsGeoJSON = null;
+        currentCumulativeZones = null;
 
         // Clear existing layers
         if (threatZonesLayer) map.removeLayer(threatZonesLayer);
@@ -455,20 +537,46 @@ function processKML(kmlText) {
     }
 }
 
-function buildOverpassPolyFilter(queryArea) {
+function buildOverpassPolyFilter(queryAreaOrFeature) {
     try {
-        const hull = turf.convex(queryArea);
-        if (hull && hull.geometry && hull.geometry.type === 'Polygon') {
-            const ring = hull.geometry.coordinates[0];
-            if (ring && ring.length >= 4) {
-                const coordsStr = ring
-                    .map(pt => `${pt[1].toFixed(6)} ${pt[0].toFixed(6)}`)
-                    .join(' ');
-                return `(poly:"${coordsStr}")`;
+        let target = null;
+        if (queryAreaOrFeature && queryAreaOrFeature.type === 'FeatureCollection') {
+            target = unionFeatures(queryAreaOrFeature.features || []);
+        } else if (queryAreaOrFeature && queryAreaOrFeature.type === 'Feature') {
+            target = queryAreaOrFeature;
+        }
+        if (!target) {
+            target = turf.convex(queryAreaOrFeature);
+        }
+        if (!target) return null;
+
+        try {
+            const buffered = turf.buffer(target, 0.05, { units: 'kilometers' });
+            if (buffered) target = buffered;
+        } catch (e) { }
+
+        let simplified = target;
+        try {
+            simplified = turf.simplify(target, { tolerance: 0.00035, highQuality: true, mutate: false });
+        } catch (e) { }
+
+        let ring = null;
+        if (simplified.geometry && simplified.geometry.type === 'Polygon') {
+            ring = simplified.geometry.coordinates[0];
+        } else {
+            const hull = turf.convex(simplified);
+            if (hull && hull.geometry && hull.geometry.type === 'Polygon') {
+                ring = hull.geometry.coordinates[0];
             }
         }
+        if (ring && ring.length >= 4) {
+            const coordsStr = ring
+                .map(pt => `${pt[1].toFixed(6)} ${pt[0].toFixed(6)}`)
+                .join(' ');
+            return `(poly:"${coordsStr}")`;
+        }
     } catch (e) {
-        console.warn('Could not build convex hull filter, falling back to bbox:', e);
+        console.warn('Could not build poly filter, falling back to bbox:', e);
     }
     return null;
 }
@@ -516,17 +624,73 @@ function stitchWayRing(segments) {
     return rings;
 }
 
+function assignInnerRingsToOuters(outerRings, innerRings) {
+    if (!innerRings || innerRings.length === 0) {
+        return outerRings.map(r => [r]);
+    }
+    const outers = outerRings.map(r => ({
+        outer: r,
+        holes: [],
+        poly: null,
+        bbox: null
+    }));
+    for (const o of outers) {
+        try {
+            o.poly = turf.polygon([o.outer]);
+            o.bbox = turf.bbox(o.poly);
+        } catch (e) { }
+    }
+    for (const hole of innerRings) {
+        let assigned = false;
+        try {
+            const holePoly = turf.polygon([hole]);
+            const holePt = turf.pointOnFeature(holePoly);
+            const ptCoord = holePt.geometry.coordinates;
+            for (const o of outers) {
+                if (!o.poly || !o.bbox) continue;
+                if (ptCoord[0] < o.bbox[0] || ptCoord[0] > o.bbox[2] || ptCoord[1] < o.bbox[1] || ptCoord[1] > o.bbox[3]) {
+                    continue;
+                }
+                if (turf.booleanPointInPolygon(holePt, o.poly)) {
+                    o.holes.push(hole);
+                    assigned = true;
+                    break;
+                }
+            }
+        } catch (e) { }
+        if (!assigned && outers.length > 0) {
+            outers[0].holes.push(hole);
+        }
+    }
+    return outers.map(o => [o.outer, ...o.holes]);
+}
+
 function overpassToGeoJSON(osmData) {
     if (!osmData || !Array.isArray(osmData.elements)) {
         return { type: 'FeatureCollection', features: [] };
     }
-    if (osmData.elements.some(el => el.type === 'node')) {
+    if (osmData.elements.some(el => el.type === 'way' && !Array.isArray(el.geometry))) {
         return osmtogeojson(osmData);
+    }
+
+    const relationMemberWayIds = new Set();
+    for (const el of osmData.elements) {
+        if (el.type === 'relation' && Array.isArray(el.members)) {
+            for (const m of el.members) {
+                if (m.type === 'way' && m.id != null) {
+                    relationMemberWayIds.add(m.id);
+                }
+            }
+        }
     }
 
     const features = [];
     for (const el of osmData.elements) {
+        const tags = el.tags || {};
+        if (tags.building === 'no') continue;
+
         if (el.type === 'way' && Array.isArray(el.geometry) && el.geometry.length >= 3) {
+            if (relationMemberWayIds.has(el.id)) continue;
             const ring = el.geometry.map(pt => [pt.lon, pt.lat]);
             const first = ring[0];
             const last = ring[ring.length - 1];
@@ -537,7 +701,7 @@ function overpassToGeoJSON(osmData) {
                 features.push({
                     type: 'Feature',
                     id: `way/${el.id}`,
-                    properties: el.tags || {},
+                    properties: Object.assign({ osmId: `way/${el.id}` }, tags),
                     geometry: { type: 'Polygon', coordinates: [ring] }
                 });
             }
@@ -557,17 +721,25 @@ function overpassToGeoJSON(osmData) {
                 features.push({
                     type: 'Feature',
                     id: `relation/${el.id}`,
-                    properties: el.tags || {},
+                    properties: Object.assign({ osmId: `relation/${el.id}` }, tags),
                     geometry: { type: 'Polygon', coordinates: [outerRings[0], ...innerRings] }
                 });
             } else if (outerRings.length > 1) {
+                const polyCoordsList = assignInnerRingsToOuters(outerRings, innerRings);
                 features.push({
                     type: 'Feature',
                     id: `relation/${el.id}`,
-                    properties: el.tags || {},
-                    geometry: { type: 'MultiPolygon', coordinates: outerRings.map(r => [r]) }
+                    properties: Object.assign({ osmId: `relation/${el.id}` }, tags),
+                    geometry: { type: 'MultiPolygon', coordinates: polyCoordsList }
                 });
             }
+        } else if (el.type === 'node' && tags.building && Number.isFinite(el.lon) && Number.isFinite(el.lat)) {
+            features.push({
+                type: 'Feature',
+                id: `node/${el.id}`,
+                properties: Object.assign({ osmId: `node/${el.id}` }, tags),
+                geometry: { type: 'Point', coordinates: [el.lon, el.lat] }
+            });
         }
     }
     return { type: 'FeatureCollection', features };
@@ -575,8 +747,21 @@ function overpassToGeoJSON(osmData) {
 
 let lastDataSourceLabel = 'OpenStreetMap';
 
+function tileBoundsLonLat(z, tx, ty) {
+    const n1 = Math.PI - (2 * Math.PI * ty) / Math.pow(2, z);
+    const n2 = Math.PI - (2 * Math.PI * (ty + 1)) / Math.pow(2, z);
+    const west = (tx / Math.pow(2, z)) * 360 - 180;
+    const east = ((tx + 1) / Math.pow(2, z)) * 360 - 180;
+    const north = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n1) - Math.exp(-n1)));
+    const south = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n2) - Math.exp(-n2)));
+    return [west, south, east, north];
+}
+
 function decodeMvtBuildings(buffer, z, tx, ty) {
     const bytes = new Uint8Array(buffer);
+    const [tileWest, tileSouth, tileEast, tileNorth] = tileBoundsLonLat(z, tx, ty);
+    const epsLon = (tileEast - tileWest) * 0.005;
+    const epsLat = (tileNorth - tileSouth) * 0.005;
 
     function readVarint(posObj) {
         let result = 0;
@@ -687,10 +872,10 @@ function decodeMvtBuildings(buffer, z, tx, ty) {
         for (const ring of rings) {
             const area = ringSignedArea(ring);
             const lngLatRing = ring.map(pt => tilePointToLngLat(pt[0], pt[1], extent));
-            if (area >= 0) {
+            if (area > 0) {
                 currentPoly = [lngLatRing];
                 polygons.push(currentPoly);
-            } else if (currentPoly) {
+            } else if (area < 0 && currentPoly) {
                 currentPoly.push(lngLatRing);
             }
         }
@@ -752,9 +937,23 @@ function decodeMvtBuildings(buffer, z, tx, ty) {
                 const polygons = decodeFeatureGeometry(geomInts, extent);
                 if (polygons && polygons.length > 0) {
                     for (const polyCoords of polygons) {
+                        const outer = polyCoords[0];
+                        let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+                        for (const pt of outer) {
+                            if (pt[0] < minLon) minLon = pt[0];
+                            if (pt[1] < minLat) minLat = pt[1];
+                            if (pt[0] > maxLon) maxLon = pt[0];
+                            if (pt[1] > maxLat) maxLat = pt[1];
+                        }
+                        const touchesEdge = (
+                            minLon <= tileWest + epsLon ||
+                            maxLon >= tileEast - epsLon ||
+                            minLat <= tileSouth + epsLat ||
+                            maxLat >= tileNorth - epsLat
+                        );
                         features.push({
                             type: 'Feature',
-                            properties: { source: 'openfreemap' },
+                            properties: { source: 'openfreemap', _tileEdge: touchesEdge },
                             geometry: { type: 'Polygon', coordinates: polyCoords }
                         });
                     }
@@ -778,6 +977,95 @@ function decodeMvtBuildings(buffer, z, tx, ty) {
     return features;
 }
 
+function stitchMvtBoundaryFeatures(rawFeatures, targetBbox) {
+    const interior = [];
+    const edgeItems = [];
+    const pad = 0.00002;
+
+    for (const f of rawFeatures) {
+        try {
+            const bbox = turf.bbox(f);
+            if (!bboxOverlaps(bbox, targetBbox)) continue;
+            if (f.properties && f.properties._tileEdge) {
+                edgeItems.push({
+                    feature: f,
+                    bbox: [bbox[0] - pad, bbox[1] - pad, bbox[2] + pad, bbox[3] + pad],
+                    visited: false
+                });
+            } else {
+                interior.push(f);
+            }
+        } catch (e) { }
+    }
+
+    if (edgeItems.length === 0) return interior;
+
+    const cellSize = 0.001;
+    const grid = new Map();
+    const addToGrid = (idx, bbox) => {
+        const x0 = Math.floor(bbox[0] / cellSize);
+        const x1 = Math.floor(bbox[2] / cellSize);
+        const y0 = Math.floor(bbox[1] / cellSize);
+        const y1 = Math.floor(bbox[3] / cellSize);
+        for (let gx = x0; gx <= x1; gx++) {
+            for (let gy = y0; gy <= y1; gy++) {
+                const key = `${gx},${gy}`;
+                if (!grid.has(key)) grid.set(key, []);
+                grid.get(key).push(idx);
+            }
+        }
+    };
+    edgeItems.forEach((item, idx) => addToGrid(idx, item.bbox));
+
+    const stitched = [];
+    for (let i = 0; i < edgeItems.length; i++) {
+        if (edgeItems[i].visited) continue;
+        edgeItems[i].visited = true;
+        const cluster = [edgeItems[i].feature];
+        const queue = [i];
+
+        while (queue.length > 0) {
+            const curIdx = queue.shift();
+            const cur = edgeItems[curIdx];
+            const x0 = Math.floor(cur.bbox[0] / cellSize);
+            const x1 = Math.floor(cur.bbox[2] / cellSize);
+            const y0 = Math.floor(cur.bbox[1] / cellSize);
+            const y1 = Math.floor(cur.bbox[3] / cellSize);
+
+            for (let gx = x0; gx <= x1; gx++) {
+                for (let gy = y0; gy <= y1; gy++) {
+                    const bucket = grid.get(`${gx},${gy}`);
+                    if (!bucket) continue;
+                    for (const candIdx of bucket) {
+                        if (edgeItems[candIdx].visited) continue;
+                        const cand = edgeItems[candIdx];
+                        if (!bboxOverlaps(cur.bbox, cand.bbox)) continue;
+                        try {
+                            if (turf.booleanIntersects(cur.feature, cand.feature)) {
+                                cand.visited = true;
+                                cluster.push(cand.feature);
+                                queue.push(candIdx);
+                            }
+                        } catch (e) { }
+                    }
+                }
+            }
+        }
+
+        if (cluster.length === 1) {
+            stitched.push(cluster[0]);
+        } else {
+            const merged = unionFeatures(cluster);
+            if (merged) {
+                merged.properties = { source: 'openfreemap' };
+                stitched.push(merged);
+            }
+        }
+    }
+
+    return interior.concat(stitched);
+}
+
 function lonLatToTile(lon, lat, z) {
     const x = Math.floor(((lon + 180) / 360) * Math.pow(2, z));
     const latRad = (lat * Math.PI) / 180;
@@ -787,7 +1075,7 @@ function lonLatToTile(lon, lat, z) {
     return [x, y];
 }
 
-async function fetchBuildingsFromOpenFreeMap(bounds) {
+async function fetchBuildingsFromOpenFreeMap(bounds, plumeZone) {
     showLoading(true, 'Fetching buildings (OpenFreeMap CDN)...');
     const tileJsonResp = await fetch('https://tiles.openfreemap.org/planet');
     if (!tileJsonResp.ok) {
@@ -799,62 +1087,115 @@ async function fetchBuildingsFromOpenFreeMap(bounds) {
         throw new Error('OpenFreeMap tile template missing');
     }
 
-    let z = Math.min(tileJson.maxzoom || 14, 14);
     const south = bounds.getSouth();
     const west = bounds.getWest();
     const north = bounds.getNorth();
     const east = bounds.getEast();
 
-    let [xMin, yMin] = lonLatToTile(west, north, z);
-    let [xMax, yMax] = lonLatToTile(east, south, z);
+    const buildFilteredTiles = (tz) => {
+        const [xMin, yMin] = lonLatToTile(west, north, tz);
+        const [xMax, yMax] = lonLatToTile(east, south, tz);
+        const list = [];
+        for (let x = xMin; x <= xMax; x++) {
+            for (let y = yMin; y <= yMax; y++) {
+                if (plumeZone) {
+                    try {
+                        const tb = tileBoundsLonLat(tz, x, y);
+                        if (!turf.booleanIntersects(turf.bboxPolygon(tb), plumeZone)) continue;
+                    } catch (e) { }
+                }
+                list.push({ z: tz, x, y });
+            }
+        }
+        return list;
+    };
 
-    if ((xMax - xMin + 1) * (yMax - yMin + 1) > 49) {
-        z = Math.max(tileJson.minzoom || 13, 13);
-        [xMin, yMin] = lonLatToTile(west, north, z);
-        [xMax, yMax] = lonLatToTile(east, south, z);
-    }
+    let z = Math.min(tileJson.maxzoom || 14, 14);
+    let tileCoords = buildFilteredTiles(z);
 
-    const tileCoords = [];
-    for (let x = xMin; x <= xMax; x++) {
-        for (let y = yMin; y <= yMax; y++) {
-            tileCoords.push({ z, x, y });
+    if (tileCoords.length > 64) {
+        const zFallback = Math.max(tileJson.minzoom || 13, 13);
+        if (zFallback < z) {
+            z = zFallback;
+            tileCoords = buildFilteredTiles(z);
         }
     }
 
-    if (tileCoords.length > 64) {
+    if (tileCoords.length > 120) {
         throw new Error('Selected KML area is too large for browser building download.');
     }
 
-    const tileFeaturesList = await Promise.all(
-        tileCoords.map(async ({ z: tz, x, y }) => {
-            const url = template.replace('{z}', tz).replace('{x}', x).replace('{y}', y);
-            const resp = await fetch(url);
-            if (!resp.ok) {
-                if (resp.status === 404 || resp.status === 204) return [];
-                throw new Error(`Tile fetch failed (${resp.status})`);
-            }
-            const buf = await resp.arrayBuffer();
-            return decodeMvtBuildings(buf, tz, x, y);
-        })
-    );
-
-    const targetBbox = [west, south, east, north];
-    const features = [];
-    for (const list of tileFeaturesList) {
-        for (const f of list) {
-            try {
-                if (bboxOverlaps(turf.bbox(f), targetBbox)) {
-                    features.push(f);
+    const tileFeaturesList = [];
+    const batchSize = 6;
+    for (let i = 0; i < tileCoords.length; i += batchSize) {
+        const batch = tileCoords.slice(i, i + batchSize);
+        showLoading(true, `Fetching buildings (CDN tiles ${Math.min(i + batchSize, tileCoords.length)}/${tileCoords.length})...`);
+        const results = await Promise.all(
+            batch.map(async ({ z: tz, x, y }) => {
+                const url = template.replace('{z}', tz).replace('{x}', x).replace('{y}', y);
+                const resp = await fetch(url);
+                if (!resp.ok) {
+                    if (resp.status === 404 || resp.status === 204) return [];
+                    throw new Error(`Tile fetch failed (${resp.status})`);
                 }
-            } catch (e) { }
+                const buf = await resp.arrayBuffer();
+                return decodeMvtBuildings(buf, tz, x, y);
+            })
+        );
+        for (const r of results) {
+            for (const f of r) tileFeaturesList.push(f);
         }
     }
 
-    return { type: 'FeatureCollection', features };
+    const targetBbox = [west, south, east, north];
+    const stitchedFeatures = stitchMvtBoundaryFeatures(tileFeaturesList, targetBbox);
+    return { type: 'FeatureCollection', features: stitchedFeatures };
+}
+
+const OVERPASS_ENDPOINTS = [
+    'https://overpass-api.de/api/interpreter',
+    'https://overpass.kumi.systems/api/interpreter',
+    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+    'https://overpass.private.coffee/api/interpreter'
+];
+
+async function queryOverpassArea(areaFilter, timeoutSec = 20) {
+    const query = `[out:json][timeout:${timeoutSec}];(way["building"]${areaFilter};relation["building"]${areaFilter};node["building"]${areaFilter};);out geom qt;`;
+    let lastError = null;
+
+    for (let offset = 0; offset < OVERPASS_ENDPOINTS.length; offset++) {
+        const idx = (preferredOverpassEndpointIdx + offset) % OVERPASS_ENDPOINTS.length;
+        const endpoint = OVERPASS_ENDPOINTS[idx];
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), timeoutSec * 1000);
+        try {
+            console.log('Trying Overpass endpoint:', endpoint);
+            const url = endpoint + '?data=' + encodeURIComponent(query);
+            const response = await fetch(url, { signal: controller.signal });
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            if (!data || !Array.isArray(data.elements)) {
+                throw new Error('Invalid Overpass JSON response');
+            }
+            if (data.remark && data.elements.length === 0) {
+                throw new Error(data.remark);
+            }
+            preferredOverpassEndpointIdx = idx;
+            return data;
+        } catch (e) {
+            lastError = e;
+            console.warn(endpoint + ' failed:', e.message || e);
+        } finally {
+            clearTimeout(timeoutId);
+        }
+    }
+    throw lastError || new Error('All Overpass endpoints failed');
 }
 
 async function fetchBuildings(bounds, queryArea) {
-    showLoading(true, 'Fetching OSM data...');
+    showLoading(true, 'Fetching OSM buildings...');
     statusMessage.style.color = '';
     statusMessage.textContent = '';
 
@@ -862,59 +1203,122 @@ async function fetchBuildings(bounds, queryArea) {
     const west = bounds.getWest();
     const north = bounds.getNorth();
     const east = bounds.getEast();
-    const bboxFilter = `(${south.toFixed(6)},${west.toFixed(6)},${north.toFixed(6)},${east.toFixed(6)})`;
-    const areaFilter = buildOverpassPolyFilter(queryArea) || bboxFilter;
-
-    const query = `[out:json][timeout:8];(way["building"]${areaFilter};relation["building"]${areaFilter};);out geom qt;`;
-
-    const endpoints = [
-        'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-        'https://overpass-api.de/api/interpreter',
-        'https://overpass.private.coffee/api/interpreter'
-    ];
+    const mergedPlume = (currentCumulativeZones && currentCumulativeZones.yellow)
+        ? currentCumulativeZones.yellow
+        : unionFeatures((queryArea && queryArea.features) || []);
 
     try {
-        let osmData = null;
-        let lastError = null;
+        const widthKm = turf.distance(turf.point([west, south]), turf.point([east, south]), { units: 'kilometers' });
+        const heightKm = turf.distance(turf.point([west, south]), turf.point([west, north]), { units: 'kilometers' });
+        const plumeAreaKm2 = mergedPlume ? turf.area(mergedPlume) / 1e6 : (widthKm * heightKm);
 
-        for (const endpoint of endpoints) {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 8000);
-            try {
-                console.log('Trying Overpass endpoint:', endpoint);
-                const url = endpoint + '?data=' + encodeURIComponent(query);
-                const response = await fetch(url, { signal: controller.signal });
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
+        const cells = [];
+        if (plumeAreaKm2 <= 8 && widthKm <= 4 && heightKm <= 4) {
+            const bboxFilter = `(${south.toFixed(6)},${west.toFixed(6)},${north.toFixed(6)},${east.toFixed(6)})`;
+            const areaFilter = buildOverpassPolyFilter(mergedPlume || queryArea) || bboxFilter;
+            cells.push({
+                bounds,
+                plume: mergedPlume,
+                areaFilter
+            });
+        } else {
+            const cols = Math.min(4, Math.max(1, Math.ceil(widthKm / 3.5)));
+            const rows = Math.min(4, Math.max(1, Math.ceil(heightKm / 3.5)));
+            const lonStep = (east - west) / cols;
+            const latStep = (north - south) / rows;
+            let bufferedPlume = mergedPlume;
+            if (mergedPlume) {
+                try {
+                    bufferedPlume = turf.buffer(mergedPlume, 0.05, { units: 'kilometers' }) || mergedPlume;
+                } catch (e) { }
+            }
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const cWest = west + c * lonStep;
+                    const cEast = c === cols - 1 ? east : west + (c + 1) * lonStep;
+                    const cSouth = south + r * latStep;
+                    const cNorth = r === rows - 1 ? north : south + (r + 1) * latStep;
+                    const cellPoly = turf.bboxPolygon([cWest, cSouth, cEast, cNorth]);
+
+                    let clippedPlume = bufferedPlume;
+                    if (bufferedPlume) {
+                        try {
+                            if (!turf.booleanIntersects(cellPoly, bufferedPlume)) continue;
+                            const inter = turf.intersect(cellPoly, bufferedPlume);
+                            if (!inter) continue;
+                            clippedPlume = inter;
+                        } catch (e) { }
+                    }
+
+                    const cellBboxFilter = `(${cSouth.toFixed(6)},${cWest.toFixed(6)},${cNorth.toFixed(6)},${cEast.toFixed(6)})`;
+                    const cellFilter = (clippedPlume ? buildOverpassPolyFilter(clippedPlume) : null) || cellBboxFilter;
+                    cells.push({
+                        bounds: L.latLngBounds([cSouth, cWest], [cNorth, cEast]),
+                        plume: clippedPlume,
+                        areaFilter: cellFilter
+                    });
                 }
-                const data = await response.json();
-                if (!data || !Array.isArray(data.elements)) {
-                    throw new Error('Invalid Overpass JSON response');
-                }
-                if (data.remark && data.elements.length === 0) {
-                    throw new Error(data.remark);
-                }
-                osmData = data;
-                break;
-            } catch (e) {
-                lastError = e;
-                console.warn(endpoint + ' failed:', e.message || e);
-            } finally {
-                clearTimeout(timeoutId);
             }
         }
 
-        let buildingsGeoJSON = null;
-        if (osmData) {
-            lastDataSourceLabel = 'OpenStreetMap';
-            buildingsGeoJSON = overpassToGeoJSON(osmData);
-        } else {
-            console.warn('All Overpass endpoints failed, falling back to OpenFreeMap:', lastError);
-            lastDataSourceLabel = 'OpenFreeMap';
-            buildingsGeoJSON = await fetchBuildingsFromOpenFreeMap(bounds);
+        const seenElementKeys = new Set();
+        const mergedElements = [];
+        const failedCells = [];
+
+        for (let i = 0; i < cells.length; i++) {
+            if (cells.length > 1) {
+                showLoading(true, `Fetching OSM buildings (sector ${i + 1}/${cells.length})...`);
+            }
+            try {
+                const osmData = await queryOverpassArea(cells[i].areaFilter, 20);
+                for (const el of osmData.elements) {
+                    const key = `${el.type}/${el.id}`;
+                    if (!seenElementKeys.has(key)) {
+                        seenElementKeys.add(key);
+                        mergedElements.push(el);
+                    }
+                }
+            } catch (cellErr) {
+                console.warn(`Overpass sector ${i + 1} failed:`, cellErr);
+                failedCells.push(cells[i]);
+            }
         }
 
-        analyzeImpact(buildingsGeoJSON);
+        let combinedFeatures = [];
+        let usedOverpass = mergedElements.length > 0 || failedCells.length === 0;
+        let usedFallback = false;
+
+        if (mergedElements.length > 0) {
+            const osmGeoJSON = overpassToGeoJSON({ elements: mergedElements });
+            combinedFeatures = combinedFeatures.concat(osmGeoJSON.features);
+        }
+
+        if (failedCells.length > 0) {
+            usedFallback = true;
+            if (failedCells.length === cells.length) {
+                const fallbackData = await fetchBuildingsFromOpenFreeMap(bounds, mergedPlume);
+                combinedFeatures = fallbackData.features;
+                usedOverpass = false;
+            } else {
+                for (let i = 0; i < failedCells.length; i++) {
+                    const fc = failedCells[i];
+                    const fallbackData = await fetchBuildingsFromOpenFreeMap(fc.bounds, fc.plume || mergedPlume);
+                    combinedFeatures = combinedFeatures.concat(fallbackData.features);
+                }
+            }
+        }
+
+        if (usedOverpass && usedFallback) {
+            lastDataSourceLabel = 'OpenStreetMap + OpenFreeMap';
+        } else if (usedOverpass) {
+            lastDataSourceLabel = 'OpenStreetMap';
+        } else {
+            lastDataSourceLabel = 'OpenFreeMap (tile-stitched)';
+        }
+
+        lastFetchedBuildingsGeoJSON = { type: 'FeatureCollection', features: combinedFeatures };
+        analyzeImpact(lastFetchedBuildingsGeoJSON);
 
     } catch (error) {
         console.error(error);
@@ -928,77 +1332,337 @@ function bboxOverlaps(bboxA, bboxB) {
     return !(bboxA[2] < bboxB[0] || bboxA[0] > bboxB[2] || bboxA[3] < bboxB[1] || bboxA[1] > bboxB[3]);
 }
 
+function buildingMetadataScore(props) {
+    if (!props) return 0;
+    let score = 0;
+    if (props.name) score += 3;
+    if (props.building && props.building !== 'yes') score += 2;
+    if (props.amenity) score += 2;
+    if (props.osmId) score += 1;
+    return score;
+}
+
+function deduplicateBuildingFeatures(features, outerZoneBbox) {
+    const polyRecords = [];
+    const pointFeatures = [];
+    const cellSize = 0.001;
+    const grid = new Map();
+
+    const getCells = (bbox) => {
+        const keys = [];
+        const x0 = Math.floor(bbox[0] / cellSize);
+        const x1 = Math.floor(bbox[2] / cellSize);
+        const y0 = Math.floor(bbox[1] / cellSize);
+        const y1 = Math.floor(bbox[3] / cellSize);
+        for (let gx = x0; gx <= x1; gx++) {
+            for (let gy = y0; gy <= y1; gy++) {
+                keys.push(`${gx},${gy}`);
+            }
+        }
+        return keys;
+    };
+
+    let outsideBboxCount = 0;
+
+    for (const f of features) {
+        if (!f || !f.geometry) continue;
+        const gType = f.geometry.type;
+
+        if (gType === 'Point') {
+            const c = f.geometry.coordinates;
+            if (!Array.isArray(c) || c.length < 2) continue;
+            if (outerZoneBbox && (c[0] < outerZoneBbox[0] || c[0] > outerZoneBbox[2] || c[1] < outerZoneBbox[1] || c[1] > outerZoneBbox[3])) {
+                outsideBboxCount++;
+                continue;
+            }
+            pointFeatures.push(f);
+            continue;
+        }
+
+        if (gType !== 'Polygon' && gType !== 'MultiPolygon') continue;
+
+        let rawBbox;
+        try {
+            rawBbox = turf.bbox(f);
+        } catch (e) {
+            continue;
+        }
+        if (outerZoneBbox && !bboxOverlaps(rawBbox, outerZoneBbox)) {
+            outsideBboxCount++;
+            continue;
+        }
+
+        const repaired = repairPolygonFeature(f);
+        if (!repaired) continue;
+
+        let area = 0;
+        let bbox;
+        try {
+            area = turf.area(repaired);
+            bbox = turf.bbox(repaired);
+        } catch (e) {
+            continue;
+        }
+        if (area < 2) continue;
+
+        const candidate = {
+            feature: repaired,
+            area,
+            bbox,
+            score: buildingMetadataScore(repaired.properties),
+            dropped: false
+        };
+
+        const cells = getCells(bbox);
+        const checked = new Set();
+        let mergedOrDropped = false;
+
+        for (const key of cells) {
+            const bucket = grid.get(key);
+            if (!bucket) continue;
+            for (const idx of bucket) {
+                if (checked.has(idx)) continue;
+                checked.add(idx);
+                const existing = polyRecords[idx];
+                if (!existing || existing.dropped) continue;
+                if (!bboxOverlaps(bbox, existing.bbox)) continue;
+
+                try {
+                    const inter = turf.intersect(repaired, existing.feature);
+                    if (inter) {
+                        const interArea = turf.area(inter);
+                        const minArea = Math.min(area, existing.area);
+                        if (minArea > 0 && interArea / minArea > 0.80) {
+                            const keepCandidate = (candidate.score > existing.score) ||
+                                (candidate.score === existing.score && candidate.area > existing.area);
+                            if (keepCandidate) {
+                                existing.dropped = true;
+                            } else {
+                                mergedOrDropped = true;
+                            }
+                            break;
+                        }
+                    }
+                } catch (e) { }
+            }
+            if (mergedOrDropped) break;
+        }
+
+        if (!mergedOrDropped) {
+            const newIdx = polyRecords.length;
+            polyRecords.push(candidate);
+            for (const key of cells) {
+                if (!grid.has(key)) grid.set(key, []);
+                grid.get(key).push(newIdx);
+            }
+        }
+    }
+
+    const uniquePolygons = polyRecords.filter(r => !r.dropped);
+    const uniquePoints = [];
+    for (const pt of pointFeatures) {
+        const c = pt.geometry.coordinates;
+        const key = `${Math.floor(c[0] / cellSize)},${Math.floor(c[1] / cellSize)}`;
+        const bucket = grid.get(key);
+        let insideExisting = false;
+        if (bucket) {
+            for (const idx of bucket) {
+                const existing = polyRecords[idx];
+                if (!existing || existing.dropped) continue;
+                if (c[0] < existing.bbox[0] || c[0] > existing.bbox[2] || c[1] < existing.bbox[1] || c[1] > existing.bbox[3]) {
+                    continue;
+                }
+                try {
+                    if (turf.booleanPointInPolygon(pt, existing.feature)) {
+                        insideExisting = true;
+                        break;
+                    }
+                } catch (e) { }
+            }
+        }
+        if (!insideExisting) {
+            uniquePoints.push(pt);
+        }
+    }
+
+    return {
+        polygons: uniquePolygons,
+        points: uniquePoints,
+        totalChecked: outsideBboxCount + uniquePolygons.length + uniquePoints.length
+    };
+}
+
+function computeZoneOverlapArea(buildingPoly, buildingArea, buildingBbox, zoneFeature, zoneBbox) {
+    if (!zoneFeature || !zoneBbox || !bboxOverlaps(buildingBbox, zoneBbox)) return 0;
+    try {
+        const intersection = turf.intersect(buildingPoly, zoneFeature);
+        if (intersection) {
+            return turf.area(intersection);
+        }
+        return 0;
+    } catch (e) {
+        try {
+            if (turf.booleanIntersects(buildingPoly, zoneFeature)) {
+                const pt = turf.pointOnFeature(buildingPoly);
+                if (turf.booleanPointInPolygon(pt, zoneFeature)) {
+                    return buildingArea;
+                }
+                return Math.max(1, buildingArea * 0.1);
+            }
+        } catch (err) { }
+        return 0;
+    }
+}
+
+function matchesOverlapRule(overlapArea, buildingArea) {
+    if (!Number.isFinite(overlapArea) || overlapArea <= 0 || buildingArea <= 0) return false;
+    const ratio = overlapArea / buildingArea;
+    if (overlapThreshold === 0) {
+        return overlapArea > 0.5 || ratio > 0.005;
+    }
+    if (overlapThreshold === 0.5) {
+        return ratio > 0.5;
+    }
+    return ratio >= overlapThreshold;
+}
+
+function formatBuildingTooltip(props) {
+    if (!props || !props.zone) return '';
+    const parts = [];
+    const title = props.name || '';
+    const rawType = props.amenity || (props.building && props.building !== 'yes' ? props.building : '');
+    if (title && rawType) {
+        parts.push(`${title} (${rawType})`);
+    } else if (title) {
+        parts.push(title);
+    } else if (rawType) {
+        parts.push(`Building (${rawType})`);
+    } else {
+        parts.push(props.isPointBuilding ? 'Building Point' : 'Building');
+    }
+
+    const detailParts = [`${props.zone} Zone`];
+    if (Number.isFinite(props.overlapPct)) {
+        detailParts.push(`${props.overlapPct}% overlap`);
+    }
+    if (Number.isFinite(props.buildingAreaM2)) {
+        detailParts.push(`${Math.round(props.buildingAreaM2).toLocaleString()} m²`);
+    }
+    parts.push(detailParts.join(' • '));
+    return parts.join(' — ');
+}
+
 function analyzeImpact(buildings) {
     showLoading(true, 'Analyzing impact...');
 
-    // Use setTimeout to allow UI to update before heavy calculation
     setTimeout(() => {
         let redCount = 0;
         let orangeCount = 0;
         let yellowCount = 0;
         const affectedBuildings = [];
 
-        const zones = { red: [], orange: [], yellow: [] };
+        let cumZones = currentCumulativeZones;
+        if (!cumZones) {
+            const grouped = { red: [], orange: [], yellow: [] };
+            threatZonesGeoJSON.features.forEach(feature => {
+                const key = getZoneColorKey(feature);
+                if (key) grouped[key].push(feature);
+            });
+            const uRed = unionFeatures(grouped.red);
+            const uOrange = unionFeatures(grouped.orange);
+            const uYellow = unionFeatures(grouped.yellow);
+            cumZones = {
+                red: uRed,
+                orange: unionFeatures([uRed, uOrange].filter(Boolean)),
+                yellow: unionFeatures([uRed, uOrange, uYellow].filter(Boolean))
+            };
+        }
 
-        threatZonesGeoJSON.features.forEach(feature => {
-            const key = getZoneColorKey(feature);
-            if (key) {
-                zones[key].push({
-                    feature: feature,
-                    bbox: turf.bbox(feature)
-                });
-            }
-        });
-
-        const checkZoneList = (buildingPoly, buildingArea, buildingBbox, zoneList) => {
-            for (const zoneEntry of zoneList) {
-                if (!bboxOverlaps(buildingBbox, zoneEntry.bbox)) continue;
-                try {
-                    const intersection = turf.intersect(buildingPoly, zoneEntry.feature);
-                    if (intersection) {
-                        const overlapArea = turf.area(intersection);
-                        if (overlapArea / buildingArea > 0.5) {
-                            return true;
-                        }
-                    }
-                } catch (e) { }
-            }
-            return false;
+        const zoneEntries = {
+            red: cumZones.red ? { feature: cumZones.red, bbox: turf.bbox(cumZones.red) } : null,
+            orange: cumZones.orange ? { feature: cumZones.orange, bbox: turf.bbox(cumZones.orange) } : null,
+            yellow: cumZones.yellow ? { feature: cumZones.yellow, bbox: turf.bbox(cumZones.yellow) } : null
         };
 
-        let totalPolygons = 0;
-        buildings.features.forEach(building => {
-            if (!building.geometry) return;
-            const buildingPoly = building.geometry.type === 'Polygon' ? turf.polygon(building.geometry.coordinates) :
-                building.geometry.type === 'MultiPolygon' ? turf.multiPolygon(building.geometry.coordinates) : null;
+        const outerZoneBbox = zoneEntries.yellow
+            ? zoneEntries.yellow.bbox
+            : (zoneEntries.orange ? zoneEntries.orange.bbox : (zoneEntries.red ? zoneEntries.red.bbox : null));
 
-            if (!buildingPoly) return;
-            totalPolygons++;
+        const deduped = deduplicateBuildingFeatures(buildings.features || [], outerZoneBbox);
 
-            const buildingArea = turf.area(buildingPoly);
-            if (buildingArea <= 0) return;
-            const buildingBbox = turf.bbox(buildingPoly);
+        for (const rec of deduped.polygons) {
+            const buildingPoly = rec.feature;
+            const buildingArea = rec.area;
+            const buildingBbox = rec.bbox;
 
             let matchedZone = null;
-            if (checkZoneList(buildingPoly, buildingArea, buildingBbox, zones.red)) {
-                redCount++;
-                matchedZone = 'Red';
-            } else if (checkZoneList(buildingPoly, buildingArea, buildingBbox, zones.orange)) {
-                orangeCount++;
-                matchedZone = 'Orange';
-            } else if (checkZoneList(buildingPoly, buildingArea, buildingBbox, zones.yellow)) {
-                yellowCount++;
-                matchedZone = 'Yellow';
+            let matchedOverlapArea = 0;
+
+            if (zoneEntries.red) {
+                const a = computeZoneOverlapArea(buildingPoly, buildingArea, buildingBbox, zoneEntries.red.feature, zoneEntries.red.bbox);
+                if (matchesOverlapRule(a, buildingArea)) {
+                    matchedZone = 'Red';
+                    matchedOverlapArea = a;
+                    redCount++;
+                }
             }
+            if (!matchedZone && zoneEntries.orange) {
+                const a = computeZoneOverlapArea(buildingPoly, buildingArea, buildingBbox, zoneEntries.orange.feature, zoneEntries.orange.bbox);
+                if (matchesOverlapRule(a, buildingArea)) {
+                    matchedZone = 'Orange';
+                    matchedOverlapArea = a;
+                    orangeCount++;
+                }
+            }
+            if (!matchedZone && zoneEntries.yellow) {
+                const a = computeZoneOverlapArea(buildingPoly, buildingArea, buildingBbox, zoneEntries.yellow.feature, zoneEntries.yellow.bbox);
+                if (matchesOverlapRule(a, buildingArea)) {
+                    matchedZone = 'Yellow';
+                    matchedOverlapArea = a;
+                    yellowCount++;
+                }
+            }
+
+            if (matchedZone) {
+                const overlapPct = Math.min(100, Math.max(1, Math.round((matchedOverlapArea / buildingArea) * 100)));
+                affectedBuildings.push({
+                    type: 'Feature',
+                    properties: Object.assign({}, buildingPoly.properties, {
+                        zone: matchedZone,
+                        overlapPct,
+                        buildingAreaM2: buildingArea
+                    }),
+                    geometry: buildingPoly.geometry
+                });
+            }
+        }
+
+        for (const pt of deduped.points) {
+            let matchedZone = null;
+            try {
+                if (zoneEntries.red && turf.booleanPointInPolygon(pt, zoneEntries.red.feature)) {
+                    matchedZone = 'Red';
+                    redCount++;
+                } else if (zoneEntries.orange && turf.booleanPointInPolygon(pt, zoneEntries.orange.feature)) {
+                    matchedZone = 'Orange';
+                    orangeCount++;
+                } else if (zoneEntries.yellow && turf.booleanPointInPolygon(pt, zoneEntries.yellow.feature)) {
+                    matchedZone = 'Yellow';
+                    yellowCount++;
+                }
+            } catch (e) { }
 
             if (matchedZone) {
                 affectedBuildings.push({
                     type: 'Feature',
-                    properties: Object.assign({}, building.properties, { zone: matchedZone }),
-                    geometry: building.geometry
+                    properties: Object.assign({}, pt.properties, {
+                        zone: matchedZone,
+                        isPointBuilding: true
+                    }),
+                    geometry: pt.geometry
                 });
             }
-        });
+        }
 
         if (buildingsLayer) map.removeLayer(buildingsLayer);
         if (affectedBuildings.length > 0) {
@@ -1009,20 +1673,31 @@ function analyzeImpact(buildings) {
                     fillColor: '#3b82f6',
                     fillOpacity: 0.7
                 },
+                pointToLayer: function (feature, latlng) {
+                    return L.circleMarker(latlng, {
+                        radius: 4,
+                        color: '#93c5fd',
+                        weight: 1,
+                        fillColor: '#3b82f6',
+                        fillOpacity: 0.85
+                    });
+                },
                 onEachFeature: function (feature, layer) {
-                    if (feature.properties && feature.properties.zone) {
-                        layer.bindTooltip(`${feature.properties.zone} Zone Building`);
+                    const tooltip = formatBuildingTooltip(feature.properties);
+                    if (tooltip) {
+                        layer.bindTooltip(tooltip);
                     }
                 }
             }).addTo(map);
         }
 
+        const ruleLabel = overlapThreshold === 0 ? 'any overlap' : (overlapThreshold === 0.25 ? '≥25% overlap' : '>50% overlap');
         updateCounts(redCount, orangeCount, yellowCount);
         bindThreatZoneTooltips({ red: redCount, orange: orangeCount, yellow: yellowCount });
         statusMessage.style.color = '';
-        statusMessage.textContent = `Analysis complete: ${affectedBuildings.length} affected (${totalPolygons} buildings checked via ${lastDataSourceLabel}).`;
+        statusMessage.textContent = `Analysis complete (${ruleLabel}): ${affectedBuildings.length} affected (${deduped.totalChecked} unique buildings checked via ${lastDataSourceLabel}).`;
         showLoading(false);
-    }, 100);
+    }, 50);
 }
 
 function updateCounts(r, o, y) {
