@@ -469,6 +469,78 @@
       background: rgba(255, 255, 255, 0.1);
     }
 
+    /* Flash Browser Advisory */
+    .chrome-flash-advisory {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+      padding: 0.8rem 1.15rem;
+      border-radius: 16px;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.15), rgba(234, 88, 12, 0.08));
+      border: 1.5px solid rgba(217, 119, 6, 0.45);
+      box-shadow: 0 8px 22px rgba(217, 119, 6, 0.09);
+      animation: advisoryBorderFlash 2.4s ease-in-out infinite;
+    }
+
+    html[data-theme="night"] .chrome-flash-advisory {
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.18), rgba(234, 88, 12, 0.1));
+      border-color: rgba(251, 191, 36, 0.45);
+    }
+
+    @keyframes advisoryBorderFlash {
+      0%, 100% { box-shadow: 0 6px 18px rgba(217, 119, 6, 0.08); }
+      50% { box-shadow: 0 8px 24px rgba(217, 119, 6, 0.24); }
+    }
+
+    @keyframes advisoryDotPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .flash-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      background: #d97706;
+      color: #ffffff;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .flash-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fef08a;
+      animation: advisoryDotPulse 1.1s ease-in-out infinite;
+    }
+
+    .flash-text {
+      font-size: 0.83rem;
+      color: var(--text-main);
+      line-height: 1.45;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .flash-text code {
+      background: rgba(15, 23, 42, 0.08);
+      padding: 0.08rem 0.35rem;
+      border-radius: 5px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    html[data-theme="night"] .flash-text code {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
     /* 4 Parameter Cards */
     .params-grid {
       display: grid;
@@ -837,17 +909,25 @@
       </div>
     </section>
 
+    <section class="chrome-flash-advisory" id="chrome-flash-advisory" role="alert" aria-live="polite">
+      <div class="flash-badge"><span class="flash-dot" aria-hidden="true"></span> Flash Advisory</div>
+      <div class="flash-text" id="chrome-flash-text">
+        <strong>Please open in Chrome</strong> for live ESP32 hardware telemetry (<code>http://aiohs-aiihph.local/data</code>): in Google Chrome, click the icon left of the address bar &rarr; <strong>Site settings</strong> &rarr; set <strong>Insecure content</strong> to <strong>Allow</strong>, then click <strong>Connect / Poll Now</strong>.
+      </div>
+    </section>
+
     <section class="esp-panel" aria-label="ESP32 Local HTTP Configuration">
       <div class="esp-controls-row">
         <div class="field-group">
           <label for="esp-url-input">ESP32 Local HTTP Endpoint</label>
-          <input id="esp-url-input" type="url" value="http://192.168.4.1/data" placeholder="http://192.168.1.50/data" />
+          <input id="esp-url-input" type="url" value="http://aiohs-aiihph.local/data" placeholder="http://aiohs-aiihph.local/data" />
         </div>
         <div class="field-group compact">
           <label for="poll-interval-select">Refresh</label>
           <select id="poll-interval-select">
-            <option value="2000">Every 2s</option>
-            <option value="3000" selected>Every 3s</option>
+            <option value="1000">Every 1s</option>
+            <option value="2000" selected>Every 2s</option>
+            <option value="3000">Every 3s</option>
             <option value="5000">Every 5s</option>
             <option value="10000">Every 10s</option>
           </select>
@@ -879,10 +959,10 @@
       <details class="esp-help">
         <summary>ESP32 Local HTTP JSON Format, Arduino Sketch &amp; Setup Notes</summary>
         <div class="esp-help-body">
-          Flash the included ESP32 sketch: <a href="esp32_indoor_air_quality_aiihph_bn_campus/esp32_indoor_air_quality_aiihph_bn_campus.ino" download="esp32_indoor_air_quality_aiihph_bn_campus.ino"><strong>Download esp32_indoor_air_quality_aiihph_bn_campus.ino</strong></a> (DHT22 on GPIO 4, MQ-135 on GPIO 34, SoftAP fallback at <code>http://192.168.4.1/data</code> or Wi-Fi STA <code>http://&lt;ESP32_IP&gt;/data</code>).<br />
-          Configure your ESP32 HTTP server to respond with JSON on your endpoint (for example <code>http://192.168.1.50/data</code>) and enable CORS: <code>server.sendHeader("Access-Control-Allow-Origin", "*");</code>.<br />
+          Flash the included ESP32 sketch: <a href="esp32_indoor_air_quality_aiihph_bn_campus/esp32_indoor_air_quality_aiihph_bn_campus.ino" download="esp32_indoor_air_quality_aiihph_bn_campus.ino"><strong>Download esp32_indoor_air_quality_aiihph_bn_campus.ino</strong></a> (DHT22 on GPIO 4, MQ-135 on GPIO 34, fixed mDNS hostname <code>http://aiohs-aiihph.local/data</code> in both Wi-Fi STA and standalone SoftAP <code>AIOHS-AIIHPH</code> modes).<br />
+          Configure your ESP32 HTTP server to respond with JSON on your endpoint (for example <code>http://aiohs-aiihph.local/data</code>) and enable CORS: <code>server.sendHeader("Access-Control-Allow-Origin", "*");</code>.<br />
           Accepted JSON payload example: <code>{"temperature": 28.6, "humidity": 66.0, "heatIndex": 32.1, "mq135": 430}</code> (also accepts <code>temp</code>, <code>hum</code>, <code>heat_index</code>, <code>gas</code>, <code>ppm</code>, or <code>raw</code>). If <code>heatIndex</code> is omitted, it is computed automatically from DHT22 temperature &amp; humidity.<br />
-          <strong>Note:</strong> If this site is opened over <code>https://</code> (GitHub Pages), browsers may block plain <code>http://192.168.x.x</code> requests (Mixed Content) unless site permissions allow insecure content for local LAN ESP32 access or the page is served locally.
+          <strong>Note:</strong> When opened over <code>https://</code> (GitHub Pages), browsers block plain <code>http://aiohs-aiihph.local/data</code> requests (Mixed Content) unless you allow <em>Insecure content</em> in Chrome/Edge Site Settings for this site, or open the ESP32's built-in live page directly at <a href="http://aiohs-aiihph.local/" target="_blank" rel="noopener"><code>http://aiohs-aiihph.local/</code></a>.
         </div>
       </details>
     </section>
@@ -1068,6 +1148,7 @@
       const MAX_HISTORY = 24;
 
       const els = {
+        chromeFlashText: document.getElementById("chrome-flash-text"),
         espUrlInput: document.getElementById("esp-url-input"),
         pollSelect: document.getElementById("poll-interval-select"),
         tempUnitGroup: document.getElementById("temp-unit-group"),
@@ -1198,7 +1279,7 @@
           if (st === "night" || st === "day") savedTheme = st;
           const savedEp = localStorage.getItem(STORAGE_ENDPOINT_KEY);
           if (paramEp) els.espUrlInput.value = paramEp;
-          else if (savedEp) els.espUrlInput.value = savedEp;
+          else if (savedEp && savedEp !== "http://192.168.4.1/data") els.espUrlInput.value = savedEp;
           const savedTempUnit = localStorage.getItem(STORAGE_TEMP_UNIT_KEY);
           if (savedTempUnit === "F" || savedTempUnit === "C") tempUnit = savedTempUnit;
           const savedGasUnit = localStorage.getItem(STORAGE_GAS_UNIT_KEY);
@@ -1206,6 +1287,15 @@
         } catch (_) {}
         applyUiTheme(savedTheme);
         syncUnitButtons();
+
+        if (els.chromeFlashText && typeof navigator !== "undefined") {
+          const ua = navigator.userAgent || "";
+          const isChrome = /Chrome\//.test(ua) && !/Edg\/|OPR\//.test(ua);
+          if (!isChrome) {
+            els.chromeFlashText.innerHTML =
+              "<strong>Please open in Chrome</strong> — this browser blocks local <code>http://aiohs-aiihph.local/data</code> ESP32 connections from HTTPS pages. Open this module in <strong>Google Chrome</strong>, allow <em>Insecure content</em> in Site settings, and click <strong>Connect / Poll Now</strong>.";
+          }
+        }
       })();
 
       if (els.tempUnitGroup) {
@@ -1661,7 +1751,7 @@
 
         if (endpoint) {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 1800);
+          const timer = setTimeout(() => controller.abort(), 3000);
           const started = performance.now();
           try {
             const resp = await fetch(endpoint, { signal: controller.signal, cache: "no-store" });
@@ -1681,9 +1771,12 @@
           } catch (err) {
             clearTimeout(timer);
             const fallback = getKolkataClimateFallback(now);
+            const isMixedContent = window.location.protocol === "https:" && /^http:\/\//i.test(endpoint);
             els.espStatusChip.className = "status-chip esp-fallback";
             els.espStatusText.textContent = "ESP32 Offline • Kolkata Climate Fallback";
-            els.connDetail.textContent = `ESP32 unreachable (${err.name === "AbortError" ? "timeout" : err.message}) — retrying automatically`;
+            els.connDetail.textContent = isMixedContent && err.name !== "AbortError"
+              ? "Blocked by HTTPS Mixed Content — allow 'Insecure content' in Chrome/Edge Site Settings or open http://aiohs-aiihph.local/ directly"
+              : `ESP32 unreachable (${err.name === "AbortError" ? "timeout" : err.message}) — retrying automatically`;
             els.srcDetail.textContent = `Source: Kolkata Seasonal Approximation (${fallback.monthName} • ${fallback.phaseLabel})`;
             renderReading(fallback, { isLive: false, isPreview: false, fallbackInfo: fallback, timestampStr });
             return;
