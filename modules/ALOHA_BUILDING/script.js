@@ -51,6 +51,8 @@ fetch('INDIA/INDIA_STATES.geojson')
 // DOM Elements
 const fileInput = document.getElementById('kml-upload');
 const uploadText = document.getElementById('upload-text');
+const chemicalCard = document.getElementById('chemical-card');
+const chemicalNameEl = document.getElementById('chemical-name');
 const loadingIndicator = document.getElementById('loading-indicator');
 const loadingText = document.getElementById('loading-text');
 const statusMessage = document.getElementById('status-message');
@@ -109,6 +111,7 @@ function handleFileUpload(event) {
 
     uploadText.textContent = file.name;
     statusMessage.textContent = '';
+    resetChemicalDisplay();
     showLoading(true, 'Parsing KML...');
 
     const reader = new FileReader();
@@ -140,6 +143,59 @@ function getZoneColorKey(feature) {
     if (name.includes('orange') || styleUrl.includes('orange')) return 'orange';
     if (name.includes('yellow') || styleUrl.includes('yellow')) return 'yellow';
     return null;
+}
+
+function parseChemicalFromDescription(descHtml) {
+    if (!descHtml || typeof descHtml !== 'string') return null;
+    const normalized = descHtml
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/(p|div|li|tr)>/gi, '\n');
+    const doc = new DOMParser().parseFromString(normalized, 'text/html');
+    const plainText = (doc.body ? doc.body.textContent : normalized) || '';
+    const match = plainText.match(/Chemical(?:\s+Name)?\s*:\s*([^\r\n]+)/i);
+    if (match && match[1]) {
+        const cleaned = match[1].replace(/\u00a0/g, ' ').trim();
+        if (cleaned) return cleaned;
+    }
+    return null;
+}
+
+function extractChemicalName(kmlDom, geojson) {
+    if (kmlDom) {
+        const descNodes = kmlDom.querySelectorAll('description');
+        for (const node of descNodes) {
+            const chem = parseChemicalFromDescription(node.textContent || '');
+            if (chem) return chem;
+        }
+    }
+    if (geojson && Array.isArray(geojson.features)) {
+        for (const feature of geojson.features) {
+            const desc = feature.properties && feature.properties.description;
+            const chem = parseChemicalFromDescription(desc);
+            if (chem) return chem;
+        }
+    }
+    return null;
+}
+
+function resetChemicalDisplay() {
+    if (chemicalCard) chemicalCard.classList.add('hidden');
+    if (chemicalNameEl) {
+        chemicalNameEl.textContent = '--';
+        chemicalNameEl.classList.remove('muted');
+    }
+}
+
+function updateChemicalDisplay(chemicalName) {
+    if (!chemicalCard || !chemicalNameEl) return;
+    chemicalCard.classList.remove('hidden');
+    if (chemicalName) {
+        chemicalNameEl.textContent = chemicalName;
+        chemicalNameEl.classList.remove('muted');
+    } else {
+        chemicalNameEl.textContent = 'Not specified in KML';
+        chemicalNameEl.classList.add('muted');
+    }
 }
 
 function extractSourcePoint(geojson) {
@@ -323,6 +379,9 @@ function processKML(kmlText) {
         updateCounts(0, 0, 0);
         resetZoneMetrics();
 
+        const chemicalName = extractChemicalName(kmlDom, geojson);
+        updateChemicalDisplay(chemicalName);
+
         const sourcePoint = extractSourcePoint(geojson);
         currentZoneMetrics = computeZoneMetrics(geojson, sourcePoint);
         updateZoneMetrics(currentZoneMetrics);
@@ -356,13 +415,16 @@ function processKML(kmlText) {
 
         if (sourcePoint) {
             const [srcLon, srcLat] = sourcePoint.geometry.coordinates;
+            const sourceTooltip = chemicalName
+                ? `ALOHA Source Point (${chemicalName})`
+                : 'ALOHA Source Point';
             sourcePointLayer = L.circleMarker([srcLat, srcLon], {
                 radius: 6,
                 color: '#ffffff',
                 weight: 2,
                 fillColor: '#ef4444',
                 fillOpacity: 1
-            }).bindTooltip('ALOHA Source Point').addTo(map);
+            }).bindTooltip(sourceTooltip).addTo(map);
         }
 
         const threatZonePolygons = {
@@ -386,6 +448,7 @@ function processKML(kmlText) {
 
     } catch (error) {
         console.error(error);
+        resetChemicalDisplay();
         statusMessage.style.color = 'var(--error-text)';
         statusMessage.textContent = 'Error parsing KML: ' + error.message;
         showLoading(false);
