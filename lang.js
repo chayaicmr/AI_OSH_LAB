@@ -82,6 +82,8 @@
       epiBtn: "EpiSense में प्रवेश करें",
       airDesc: "औद्योगिक एवं परिवेशी वायु गुणवत्ता निगरानी, प्रदूषक ट्रैकिंग और एक्सपोज़र मूल्यांकन मॉड्यूल।",
       airBtn: "AIR QUALITY में प्रवेश करें",
+      airMapBtn: "वायु गुणवत्ता भारत मानचित्र",
+      airIndoorBtn: "इनडोर वायु गुणवत्ता (ESP32 लाइव)",
       aidDesc: "कार्यस्थल पर सामान्य चिकित्सा आपात स्थितियों के लिए प्राथमिक चिकित्सा के साक्ष्य-आधारित दिशानिर्देश।",
       aidBtn: "First Aid में प्रवेश करें",
       pulmoDesc: "न्यूमोकोनियोसिस के रेडियोग्राफ के आईएलओ (ILO) अंतर्राष्ट्रीय वर्गीकरण के अनुसार छाती के एक्स-रे में असामान्यताओं का व्यवस्थित अभिलेखन।",
@@ -135,6 +137,8 @@
       epiBtn: "Enter EpiSense",
       airDesc: "Industrial & ambient air quality monitoring, pollutant tracking, and exposure assessment module.",
       airBtn: "Enter AIR QUALITY",
+      airMapBtn: "Air Quality India Map",
+      airIndoorBtn: "Indoor Air Quality (ESP32 Live)",
       aidDesc: "Evidence-Based Guidelines of First Aid for Common Medical Emergencies at Workplace.",
       aidBtn: "Enter First Aid",
       pulmoDesc: "Systematic recording of abnormalities in chest X-ray as per ILO International Classification of Radiographs of Pneumoconioses.",
@@ -188,6 +192,8 @@
       epiBtn: "EpiSense-এ প্রবেশ করুন",
       airDesc: "শিল্প ও পরিবেষ্টিত বায়ুর গুণমান পর্যবেক্ষণ, দূষণ ট্র্যাকিং এবং এক্সপোজার মূল্যায়ন।",
       airBtn: "AIR QUALITY-তে প্রবেশ করুন",
+      airMapBtn: "বায়ু গুণমান ভারত মানচিত্র",
+      airIndoorBtn: "অভ্যন্তরীণ বায়ু গুণমান (ESP32 লাইভ)",
       aidDesc: "কর্মক্ষেত্রে সাধারণ চিকিৎসা জরুরি অবস্থার জন্য প্রাথমিক চিকিৎসার প্রমাণ-ভিত্তিক নির্দেশিকা।",
       aidBtn: "First Aid-এ প্রবেশ করুন",
       pulmoDesc: "নিউমোকোনিওসিসের রেডিওগ্রাফের আইএলও (ILO) আন্তর্জাতিক শ্রেণিবিভাগ অনুযায়ী বুকের এক্স-রেতে অস্বাভাবিকতার সুশৃঙ্খল নথিভুক্তিকরণ।",
@@ -1315,7 +1321,7 @@
   function applyLanguage(code) {
     const langMeta = LANGUAGES.find((l) => l.code === code) || LANGUAGES[0];
     currentLang = langMeta.code;
-    const dict = Object.assign({}, SHARED_LEADERSHIP, T[langMeta.code] || T.en);
+    const dict = Object.assign({}, SHARED_LEADERSHIP, T.en, T[langMeta.code] || {});
 
     document.documentElement.lang = langMeta.code;
     document.documentElement.dir = langMeta.rtl ? "rtl" : "ltr";

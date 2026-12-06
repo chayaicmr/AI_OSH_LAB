@@ -587,7 +587,7 @@
       font-weight: 700;
       color: var(--accent);
       background: var(--accent-soft);
-      border: 1px solid rgba(245, 158, 11, 0.32);
+      border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
       transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
     }
 
@@ -947,12 +947,7 @@
       </a>
 
       <!-- 4th: AIR QUALITY -->
-      <a
-        href="modules/AIR-QUALITY/index.html"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="module-btn mod-air"
-      >
+      <div class="module-btn mod-air">
         <div>
           <div class="card-top">
             <div class="icon-box" aria-hidden="true">
@@ -969,16 +964,39 @@
             Industrial &amp; ambient air quality monitoring, pollutant tracking, and exposure assessment module.
           </p>
         </div>
-        <div class="card-footer">
-          <span class="enter-pill" data-i18n="airBtn">Enter AIR QUALITY</span>
-          <span class="launch-circle" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="7" y1="17" x2="17" y2="7"></line>
-              <polyline points="7 7 17 7 17 17"></polyline>
-            </svg>
-          </span>
+        <div class="card-footer-dual">
+          <a
+            href="modules/AIR-QUALITY/index.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="dual-link-btn"
+          >
+            <span data-i18n="airMapBtn">Air Quality India Map</span>
+            <span class="launch-circle" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="7" y1="17" x2="17" y2="7"></line>
+                <polyline points="7 7 17 7 17 17"></polyline>
+              </svg>
+            </span>
+          </a>
+          <a
+            href="modules/AIR-QUALITY/indoor.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="dual-link-btn dual-link-demo"
+          >
+            <span data-i18n="airIndoorBtn">Indoor Air Quality (ESP32 Live)</span>
+            <span class="launch-circle" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h.01"></path>
+                <path d="M8.5 16.429a5 5 0 0 1 7 0"></path>
+                <path d="M5 12.859a10 10 0 0 1 14 0"></path>
+                <path d="M2 8.82a15 15 0 0 1 20 0"></path>
+              </svg>
+            </span>
+          </a>
         </div>
-      </a>
+      </div>
 
       <!-- 5th: First Aid -->
       <a

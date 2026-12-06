@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Indoor Air Quality Monitor (ESP32 DHT22 + MQ135) | AI OHS Innovation Lab — AIIHPH, Kolkata</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --saffron: #ff9933;
+      --india-green: #138808;
+      --navy: #0c234b;
+      --emerald: #059669;
+      --teal: #0d9488;
+      --sky: #0284c7;
+      --amber: #d97706;
+      --orange: #ea580c;
+      --red: #dc2626;
+
+      --page-bg:
+        radial-gradient(ellipse 65% 55% at 8% 12%, rgba(16, 185, 129, 0.16), transparent 60%),
+        radial-gradient(ellipse 60% 50% at 92% 14%, rgba(14, 165, 233, 0.18), transparent 60%),
+        radial-gradient(ellipse 55% 50% at 20% 88%, rgba(245, 158, 11, 0.12), transparent 60%),
+        linear-gradient(160deg, #f8fcfb 0%, #f3f8fc 52%, #f8faf8 100%);
+
+      --bar-bg: rgba(255, 255, 255, 0.92);
+      --bar-border: rgba(15, 23, 42, 0.1);
+      --card-bg: rgba(255, 255, 255, 0.9);
+      --card-border: rgba(15, 23, 42, 0.09);
+      --card-shadow: 0 14px 36px rgba(15, 23, 42, 0.07);
+      --text-main: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --input-bg: #ffffff;
+      --input-border: rgba(15, 23, 42, 0.18);
+      --pill-bg: rgba(15, 23, 42, 0.05);
+      --icon-surface: #ffffff;
+      --divider: rgba(15, 23, 42, 0.09);
+    }
+
+    html[data-theme="night"] {
+      --page-bg:
+        radial-gradient(ellipse 65% 55% at 8% 12%, rgba(16, 185, 129, 0.18), transparent 58%),
+        radial-gradient(ellipse 60% 50% at 90% 16%, rgba(56, 189, 248, 0.18), transparent 58%),
+        radial-gradient(ellipse 55% 50% at 22% 88%, rgba(245, 158, 11, 0.12), transparent 60%),
+        linear-gradient(155deg, #071324 0%, #0d1f36 52%, #081928 100%);
+
+      --bar-bg: rgba(11, 23, 42, 0.88);
+      --bar-border: rgba(148, 163, 184, 0.18);
+      --card-bg: rgba(15, 30, 54, 0.86);
+      --card-border: rgba(148, 163, 184, 0.18);
+      --card-shadow: 0 18px 44px rgba(0, 0, 0, 0.36);
+      --text-main: #f8fafc;
+      --text-secondary: #e2e8f0;
+      --text-muted: #94a3b8;
+      --input-bg: rgba(15, 23, 42, 0.72);
+      --input-border: rgba(148, 163, 184, 0.28);
+      --pill-bg: rgba(255, 255, 255, 0.07);
+      --icon-surface: #ffffff;
+      --divider: rgba(148, 163, 184, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--page-bg);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    .tricolor-strip {
+      height: 4px;
+      background: linear-gradient(90deg, var(--saffron) 0%, var(--saffron) 33.3%, #ffffff 33.3%, #ffffff 66.6%, var(--india-green) 66.6%, var(--india-green) 100%);
+    }
+
+    .top-utility {
+      background: var(--bar-bg);
+      border-bottom: 1px solid var(--bar-border);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .top-utility-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 0.65rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.42rem 0.8rem;
+      border-radius: 999px;
+      text-decoration: none;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-main);
+      background: var(--pill-bg);
+      border: 1px solid var(--bar-border);
+      transition: all 0.2s ease;
+    }
+
+    .nav-pill:hover {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      transform: translateY(-1px);
+    }
+
+    .live-meta-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.38rem 0.78rem;
+      border-radius: 999px;
+      font-size: 0.77rem;
+      font-weight: 700;
+      background: var(--pill-bg);
+      border: 1px solid var(--bar-border);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .status-chip.esp-online {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.42);
+      color: #047857;
+    }
+
+    html[data-theme="night"] .status-chip.esp-online {
+      color: #34d399;
+    }
+
+    .status-chip.esp-fallback {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.42);
+      color: #b45309;
+    }
+
+    html[data-theme="night"] .status-chip.esp-fallback {
+      color: #fbbf24;
+    }
+
+    .status-chip.day-phase-day {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #92400e;
+    }
+
+    html[data-theme="night"] .status-chip.day-phase-day {
+      color: #fde68a;
+    }
+
+    .status-chip.day-phase-night {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #0369a1;
+    }
+
+    html[data-theme="night"] .status-chip.day-phase-night {
+      color: #7dd3fc;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      background: currentColor;
+      animation: pulse 1.8s infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+
+    .theme-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--bar-border);
+      background: var(--pill-bg);
+      cursor: pointer;
+    }
+
+    .theme-opt {
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.2s ease;
+    }
+
+    .theme-opt.active {
+      background: var(--emerald);
+      color: #ffffff;
+    }
+
+    .container {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 1.4rem 1.25rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .hero-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 1.35rem 1.5rem;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .hero-logo {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      object-fit: contain;
+      background: #ffffff;
+      padding: 4px;
+      border: 1px solid var(--card-border);
+    }
+
+    .eyebrow {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--emerald);
+      margin-bottom: 0.2rem;
+    }
+
+    .hero-left h1 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(1.35rem, 2.3vw, 1.9rem);
+      line-height: 1.2;
+      color: var(--text-main);
+    }
+
+    .hero-left p {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .clock-box {
+      text-align: right;
+      min-width: 220px;
+    }
+
+    .clock-time {
+      font-size: 1.55rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .clock-date {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    /* ESP32 Connection Bar */
+    .esp-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 1rem 1.25rem;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .esp-controls-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .field-group.compact {
+      flex: 0 0 130px;
+      min-width: 120px;
+    }
+
+    .field-group label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .field-group input,
+    .field-group select {
+      height: 38px;
+      padding: 0 0.75rem;
+      border-radius: 10px;
+      border: 1px solid var(--input-border);
+      background: var(--input-bg);
+      color: var(--text-main);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .btn {
+      height: 38px;
+      padding: 0 0.95rem;
+      border-radius: 10px;
+      border: 1px solid var(--bar-border);
+      background: var(--pill-bg);
+      color: var(--text-main);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--emerald);
+    }
+
+    .btn.primary {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #ffffff;
+    }
+
+    .btn.warn-test {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.4);
+      color: #b45309;
+    }
+
+    html[data-theme="night"] .btn.warn-test {
+      color: #fbbf24;
+    }
+
+    .unit-switch-group {
+      display: inline-flex;
+      align-items: center;
+      height: 38px;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--pill-bg);
+      border: 1px solid var(--input-border);
+      gap: 2px;
+    }
+
+    .unit-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0 0.62rem;
+      height: 100%;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .unit-btn.active {
+      background: var(--emerald);
+      color: #ffffff;
+    }
+
+    .esp-status-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      padding-top: 0.45rem;
+      border-top: 1px solid var(--divider);
+    }
+
+    .esp-help summary {
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--sky);
+    }
+
+    .esp-help-body {
+      margin-top: 0.5rem;
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+      background: var(--pill-bg);
+      padding: 0.7rem 0.9rem;
+      border-radius: 10px;
+      line-height: 1.5;
+    }
+
+    .esp-help-body code {
+      background: rgba(15, 23, 42, 0.08);
+      padding: 0.1rem 0.35rem;
+      border-radius: 5px;
+      font-size: 0.74rem;
+    }
+
+    html[data-theme="night"] .esp-help-body code {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* 4 Parameter Cards */
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1.1rem;
+    }
+
+    .param-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 1.2rem;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, border-color 0.25s ease;
+    }
+
+    .param-card:hover {
+      transform: translateY(-3px);
+    }
+
+    .param-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: var(--level-color, var(--emerald));
+    }
+
+    .param-card.level-optimal { --level-color: #10b981; }
+    .param-card.level-caution { --level-color: #eab308; }
+    .param-card.level-warning { --level-color: #f97316; border-color: rgba(249, 115, 22, 0.45); }
+    .param-card.level-danger  { --level-color: #ef4444; border-color: rgba(239, 68, 68, 0.55); box-shadow: 0 12px 30px rgba(239, 68, 68, 0.14); }
+
+    .param-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .wc-icon-wrap {
+      width: 74px;
+      height: 74px;
+      border-radius: 18px;
+      background: var(--icon-surface);
+      border: 1px solid var(--divider);
+      display: grid;
+      place-items: center;
+      padding: 5px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+      overflow: hidden;
+    }
+
+    .wc-icon-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      mix-blend-mode: multiply;
+    }
+
+    .param-badges {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.32rem;
+    }
+
+    .sensor-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      background: var(--pill-bg);
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+    }
+
+    .severity-pill {
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.24rem 0.62rem;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .sev-optimal { background: rgba(16, 185, 129, 0.15); color: #047857; }
+    .sev-caution { background: rgba(234, 179, 8, 0.18); color: #a16207; }
+    .sev-warning { background: rgba(249, 115, 22, 0.18); color: #c2410c; }
+    .sev-danger  { background: rgba(239, 68, 68, 0.18); color: #b91c1c; }
+
+    html[data-theme="night"] .sev-optimal { color: #34d399; }
+    html[data-theme="night"] .sev-caution { color: #fde047; }
+    html[data-theme="night"] .sev-warning { color: #fdba74; }
+    html[data-theme="night"] .sev-danger  { color: #fca5a5; }
+
+    .param-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .param-reading {
+      display: flex;
+      align-items: baseline;
+      gap: 0.35rem;
+      margin-top: 0.15rem;
+    }
+
+    .param-value {
+      font-size: 2.25rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+      color: var(--text-main);
+    }
+
+    .param-unit {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .gauge-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      overflow: hidden;
+    }
+
+    .gauge-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--level-color, var(--emerald));
+      transition: width 0.35s ease, background 0.25s ease;
+    }
+
+    .param-warning-text {
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+      line-height: 1.42;
+      min-height: 2.2em;
+    }
+
+    .sparkline-box {
+      height: 44px;
+      width: 100%;
+      border-top: 1px solid var(--divider);
+      padding-top: 0.45rem;
+    }
+
+    .sparkline-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Alert Banner & Decision Support */
+    .alert-banner {
+      border-radius: 18px;
+      padding: 1rem 1.25rem;
+      border: 1px solid var(--card-border);
+      background: var(--card-bg);
+      box-shadow: var(--card-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .alert-banner.risk-optimal { border-left: 6px solid #10b981; }
+    .alert-banner.risk-caution { border-left: 6px solid #eab308; background: rgba(234, 179, 8, 0.08); }
+    .alert-banner.risk-warning { border-left: 6px solid #f97316; background: rgba(249, 115, 22, 0.1); }
+    .alert-banner.risk-danger  { border-left: 6px solid #ef4444; background: rgba(239, 68, 68, 0.12); }
+
+    .alert-summary h2 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .alert-summary p {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      margin-top: 0.2rem;
+    }
+
+    .risk-score-badge {
+      padding: 0.55rem 1rem;
+      border-radius: 14px;
+      background: var(--pill-bg);
+      text-align: center;
+      min-width: 140px;
+    }
+
+    .risk-score-badge span {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .risk-score-badge strong {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .decision-section {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 1.3rem 1.4rem;
+      box-shadow: var(--card-shadow);
+    }
+
+    .decision-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+
+    .decision-head h2 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .decision-head span {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .decision-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.95rem;
+    }
+
+    .decision-card {
+      border: 1px solid var(--divider);
+      border-radius: 14px;
+      padding: 0.95rem 1.05rem;
+      background: var(--pill-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .decision-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .decision-card h3 {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .decision-card p {
+      font-size: 0.81rem;
+      color: var(--text-secondary);
+      line-height: 1.48;
+    }
+
+    .decision-actions {
+      margin-top: 0.25rem;
+      padding-left: 1.1rem;
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+    }
+
+    .decision-actions li {
+      margin-bottom: 0.2rem;
+    }
+
+    footer {
+      text-align: center;
+      padding: 1.1rem 1.25rem 1.6rem;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 1120px) {
+      .params-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 720px) {
+      .params-grid,
+      .decision-grid {
+        grid-template-columns: 1fr;
+      }
+      .clock-box {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="tricolor-strip" aria-hidden="true"></div>
+
+  <div class="top-utility">
+    <div class="top-utility-inner">
+      <div class="nav-group">
+        <a href="../../portal.html" class="nav-pill">
+          <span>←</span>
+          <span>Portal</span>
+        </a>
+        <a href="index.html" class="nav-pill">
+          <span>🗺️</span>
+          <span>Air Quality India Map</span>
+        </a>
+      </div>
+
+      <div class="live-meta-bar">
+        <div id="day-night-chip" class="status-chip day-phase-day">
+          <span id="day-night-icon">☀️</span>
+          <span id="day-night-label">Daytime</span>
+        </div>
+
+        <div id="esp-status-chip" class="status-chip esp-fallback">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span id="esp-status-text">ESP32 Offline • Kolkata Climate Fallback</span>
+        </div>
+
+        <button type="button" id="ui-theme-toggle" class="theme-toggle-btn" role="switch" aria-checked="true" title="Toggle Day / Night UI Theme">
+          <span class="theme-opt theme-day active">☀️ Day</span>
+          <span class="theme-opt theme-night">🌙 Night</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <section class="hero-card">
+      <div class="hero-left">
+        <img src="../../AIIHPH_LOGO_1.png" alt="AIIHPH Kolkata" class="hero-logo" />
+        <div>
+          <div class="eyebrow">AI OHS Innovation Lab • Module 04B — Indoor Telemetry</div>
+          <h1>Indoor Air Quality &amp; Thermal Stress Monitor</h1>
+          <p>Live ESP32 Local HTTP Telemetry (DHT22 + MQ-135) with Kolkata Seasonal Climate Fallback &amp; Occupational Decision Support</p>
+        </div>
+      </div>
+      <div class="clock-box">
+        <div class="clock-time" id="live-time">--:--:--</div>
+        <div class="clock-date" id="live-date">Loading date...</div>
+      </div>
+    </section>
+
+    <section class="esp-panel" aria-label="ESP32 Local HTTP Configuration">
+      <div class="esp-controls-row">
+        <div class="field-group">
+          <label for="esp-url-input">ESP32 Local HTTP Endpoint</label>
+          <input id="esp-url-input" type="url" value="http://192.168.4.1/data" placeholder="http://192.168.1.50/data" />
+        </div>
+        <div class="field-group compact">
+          <label for="poll-interval-select">Refresh</label>
+          <select id="poll-interval-select">
+            <option value="2000">Every 2s</option>
+            <option value="3000" selected>Every 3s</option>
+            <option value="5000">Every 5s</option>
+            <option value="10000">Every 10s</option>
+          </select>
+        </div>
+        <div class="field-group compact">
+          <label>Temp / HI Unit</label>
+          <div class="unit-switch-group" id="temp-unit-group" role="group" aria-label="Temperature and Heat Index unit">
+            <button type="button" class="unit-btn active" data-unit="C">°C</button>
+            <button type="button" class="unit-btn" data-unit="F">°F</button>
+          </div>
+        </div>
+        <div class="field-group compact">
+          <label>Gas Unit</label>
+          <div class="unit-switch-group" id="gas-unit-group" role="group" aria-label="MQ-135 Gas unit">
+            <button type="button" class="unit-btn active" data-unit="ppm">ppm</button>
+            <button type="button" class="unit-btn" data-unit="mgm3">mg/m³</button>
+          </div>
+        </div>
+        <button type="button" id="connect-btn" class="btn primary">Connect / Poll Now</button>
+        <button type="button" id="pause-btn" class="btn">Pause</button>
+        <button type="button" id="simulate-alert-btn" class="btn warn-test">Preview Alert State</button>
+      </div>
+
+      <div class="esp-status-line">
+        <span id="connection-detail">Attempting ESP32 HTTP poll...</span>
+        <span id="data-source-detail">Source: Initializing...</span>
+      </div>
+
+      <details class="esp-help">
+        <summary>ESP32 Local HTTP JSON Format, Arduino Sketch &amp; Setup Notes</summary>
+        <div class="esp-help-body">
+          Flash the included ESP32 sketch: <a href="esp32_indoor_air_quality_aiihph_bn_campus/esp32_indoor_air_quality_aiihph_bn_campus.ino" download="esp32_indoor_air_quality_aiihph_bn_campus.ino"><strong>Download esp32_indoor_air_quality_aiihph_bn_campus.ino</strong></a> (DHT22 on GPIO 4, MQ-135 on GPIO 34, SoftAP fallback at <code>http://192.168.4.1/data</code> or Wi-Fi STA <code>http://&lt;ESP32_IP&gt;/data</code>).<br />
+          Configure your ESP32 HTTP server to respond with JSON on your endpoint (for example <code>http://192.168.1.50/data</code>) and enable CORS: <code>server.sendHeader("Access-Control-Allow-Origin", "*");</code>.<br />
+          Accepted JSON payload example: <code>{"temperature": 28.6, "humidity": 66.0, "heatIndex": 32.1, "mq135": 430}</code> (also accepts <code>temp</code>, <code>hum</code>, <code>heat_index</code>, <code>gas</code>, <code>ppm</code>, or <code>raw</code>). If <code>heatIndex</code> is omitted, it is computed automatically from DHT22 temperature &amp; humidity.<br />
+          <strong>Note:</strong> If this site is opened over <code>https://</code> (GitHub Pages), browsers may block plain <code>http://192.168.x.x</code> requests (Mixed Content) unless site permissions allow insecure content for local LAN ESP32 access or the page is served locally.
+        </div>
+      </details>
+    </section>
+
+    <section class="params-grid" aria-label="Indoor Air Quality Parameters">
+      <!-- 1. Temperature -->
+      <article class="param-card level-optimal" id="card-temp">
+        <div class="param-top">
+          <div class="wc-icon-wrap">
+            <img src="assets/wc-temperature.jpg" alt="Temperature watercolor icon" />
+          </div>
+          <div class="param-badges">
+            <span class="sensor-tag">DHT22 Sensor</span>
+            <span class="severity-pill sev-optimal" id="sev-temp">Optimal</span>
+          </div>
+        </div>
+        <div>
+          <div class="param-title">Indoor Temperature</div>
+          <div class="param-reading">
+            <span class="param-value" id="val-temp">--.-</span>
+            <span class="param-unit" id="unit-temp">°C</span>
+          </div>
+        </div>
+        <div class="gauge-track"><div class="gauge-fill" id="gauge-temp"></div></div>
+        <div class="param-warning-text" id="warn-temp">Evaluating ambient thermal comfort...</div>
+        <div class="sparkline-box"><svg id="spark-temp" viewBox="0 0 240 40" preserveAspectRatio="none"></svg></div>
+      </article>
+
+      <!-- 2. Relative Humidity -->
+      <article class="param-card level-optimal" id="card-hum">
+        <div class="param-top">
+          <div class="wc-icon-wrap">
+            <img src="assets/wc-humidity.jpg" alt="Humidity watercolor icon" />
+          </div>
+          <div class="param-badges">
+            <span class="sensor-tag">DHT22 Sensor</span>
+            <span class="severity-pill sev-optimal" id="sev-hum">Optimal</span>
+          </div>
+        </div>
+        <div>
+          <div class="param-title">Relative Humidity</div>
+          <div class="param-reading">
+            <span class="param-value" id="val-hum">--.-</span>
+            <span class="param-unit">%</span>
+          </div>
+        </div>
+        <div class="gauge-track"><div class="gauge-fill" id="gauge-hum"></div></div>
+        <div class="param-warning-text" id="warn-hum">Evaluating moisture and evaporation load...</div>
+        <div class="sparkline-box"><svg id="spark-hum" viewBox="0 0 240 40" preserveAspectRatio="none"></svg></div>
+      </article>
+
+      <!-- 3. Heat Index -->
+      <article class="param-card level-optimal" id="card-hi">
+        <div class="param-top">
+          <div class="wc-icon-wrap">
+            <img src="assets/wc-heat-index.jpg" alt="Heat Index watercolor icon" />
+          </div>
+          <div class="param-badges">
+            <span class="sensor-tag">DHT22 Thermal Index</span>
+            <span class="severity-pill sev-optimal" id="sev-hi">Safe</span>
+          </div>
+        </div>
+        <div>
+          <div class="param-title">Apparent Heat Index</div>
+          <div class="param-reading">
+            <span class="param-value" id="val-hi">--.-</span>
+            <span class="param-unit" id="unit-hi">°C</span>
+          </div>
+        </div>
+        <div class="gauge-track"><div class="gauge-fill" id="gauge-hi"></div></div>
+        <div class="param-warning-text" id="warn-hi">Evaluating occupational heat stress tier...</div>
+        <div class="sparkline-box"><svg id="spark-hi" viewBox="0 0 240 40" preserveAspectRatio="none"></svg></div>
+      </article>
+
+      <!-- 4. MQ-135 Gas Detection -->
+      <article class="param-card level-optimal" id="card-mq">
+        <div class="param-top">
+          <div class="wc-icon-wrap">
+            <img src="assets/wc-mq135-gas.jpg" alt="MQ-135 Gas Detection watercolor icon" />
+          </div>
+          <div class="param-badges">
+            <span class="sensor-tag">MQ-135 Gas Sensor</span>
+            <span class="severity-pill sev-optimal" id="sev-mq">Clean Air</span>
+          </div>
+        </div>
+        <div>
+          <div class="param-title">MQ-135 Gas Detection</div>
+          <div class="param-reading">
+            <span class="param-value" id="val-mq">---</span>
+            <span class="param-unit" id="unit-mq">ppm</span>
+          </div>
+        </div>
+        <div class="gauge-track"><div class="gauge-fill" id="gauge-mq"></div></div>
+        <div class="param-warning-text" id="warn-mq">Monitoring CO₂-eq, NH₃, benzene &amp; smoke vapors...</div>
+        <div class="sparkline-box"><svg id="spark-mq" viewBox="0 0 240 40" preserveAspectRatio="none"></svg></div>
+      </article>
+    </section>
+
+    <section class="alert-banner risk-optimal" id="overall-alert-banner" aria-live="polite">
+      <div class="alert-summary">
+        <h2 id="overall-alert-title">Indoor Environment Status: Optimal</h2>
+        <p id="overall-alert-desc">All four indoor environmental parameters are within safe occupational comfort thresholds.</p>
+      </div>
+      <div class="risk-score-badge">
+        <span>Composite Risk</span>
+        <strong id="composite-risk-score">12 / 100</strong>
+      </div>
+    </section>
+
+    <section class="decision-section" aria-label="Warning Decision Support System">
+      <div class="decision-head">
+        <h2>Occupational Warning &amp; Decision Support System</h2>
+        <span id="decision-updated-at">Updated: --</span>
+      </div>
+      <div class="decision-grid">
+        <article class="decision-card" id="ds-thermal">
+          <div class="decision-card-header">
+            <h3>🌡️ Thermal &amp; Heat Stress Control</h3>
+            <span class="severity-pill sev-optimal" id="ds-thermal-badge">Normal</span>
+          </div>
+          <p id="ds-thermal-msg">Standard workplace thermal posture.</p>
+          <ul class="decision-actions" id="ds-thermal-actions"></ul>
+        </article>
+
+        <article class="decision-card" id="ds-gas">
+          <div class="decision-card-header">
+            <h3>💨 Ventilation &amp; Gas Hazard Protocol</h3>
+            <span class="severity-pill sev-optimal" id="ds-gas-badge">Clean</span>
+          </div>
+          <p id="ds-gas-msg">Indoor gas concentrations within clean baseline.</p>
+          <ul class="decision-actions" id="ds-gas-actions"></ul>
+        </article>
+
+        <article class="decision-card" id="ds-humidity">
+          <div class="decision-card-header">
+            <h3>💧 Humidity &amp; Sweat-Evaporation Advisory</h3>
+            <span class="severity-pill sev-optimal" id="ds-humidity-badge">Balanced</span>
+          </div>
+          <p id="ds-humidity-msg">Humidity allows effective evaporative cooling.</p>
+          <ul class="decision-actions" id="ds-humidity-actions"></ul>
+        </article>
+
+        <article class="decision-card" id="ds-telemetry">
+          <div class="decision-card-header">
+            <h3>📡 Sensor Link &amp; Kolkata Baseline Context</h3>
+            <span class="severity-pill sev-caution" id="ds-telemetry-badge">Fallback</span>
+          </div>
+          <p id="ds-telemetry-msg">Using seasonal Kolkata indoor climate model while ESP32 is offline.</p>
+          <ul class="decision-actions" id="ds-telemetry-actions"></ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>AI OHS Innovation Lab</strong> — Department of Occupational Health, AIIH&amp;PH, Kolkata (MoHFW) &amp; Regional Labour Institute (RLI), Kolkata (DGOSH, MoLE), Government of India
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // IMD Alipore (Kolkata) monthly climatology: [minTempC, maxTempC, morningRH%, afternoonRH%]
+      const KOLKATA_CLIMATOLOGY = [
+        [13.5, 25.5, 82, 52], // Jan
+        [16.8, 28.8, 76, 46], // Feb
+        [21.6, 33.2, 74, 44], // Mar
+        [25.0, 35.8, 77, 52], // Apr
+        [26.2, 35.6, 80, 60], // May
+        [26.7, 33.7, 86, 73], // Jun
+        [26.3, 32.2, 89, 78], // Jul
+        [26.3, 32.1, 89, 79], // Aug
+        [26.0, 32.4, 88, 77], // Sep
+        [23.9, 32.0, 84, 68], // Oct
+        [18.9, 29.4, 78, 58], // Nov
+        [14.5, 26.2, 80, 54]  // Dec
+      ];
+
+      const STORAGE_ENDPOINT_KEY = "ai_ohs_esp32_endpoint";
+      const STORAGE_THEME_KEY = "ai_ohs_theme";
+      const STORAGE_TEMP_UNIT_KEY = "ai_ohs_temp_unit";
+      const STORAGE_GAS_UNIT_KEY = "ai_ohs_gas_unit";
+      const MAX_HISTORY = 24;
+
+      const els = {
+        espUrlInput: document.getElementById("esp-url-input"),
+        pollSelect: document.getElementById("poll-interval-select"),
+        tempUnitGroup: document.getElementById("temp-unit-group"),
+        gasUnitGroup: document.getElementById("gas-unit-group"),
+        connectBtn: document.getElementById("connect-btn"),
+        pauseBtn: document.getElementById("pause-btn"),
+        simAlertBtn: document.getElementById("simulate-alert-btn"),
+        espStatusChip: document.getElementById("esp-status-chip"),
+        espStatusText: document.getElementById("esp-status-text"),
+        dayNightChip: document.getElementById("day-night-chip"),
+        dayNightIcon: document.getElementById("day-night-icon"),
+        dayNightLabel: document.getElementById("day-night-label"),
+        uiThemeToggle: document.getElementById("ui-theme-toggle"),
+        liveTime: document.getElementById("live-time"),
+        liveDate: document.getElementById("live-date"),
+        connDetail: document.getElementById("connection-detail"),
+        srcDetail: document.getElementById("data-source-detail"),
+        valTemp: document.getElementById("val-temp"),
+        unitTemp: document.getElementById("unit-temp"),
+        valHum: document.getElementById("val-hum"),
+        valHi: document.getElementById("val-hi"),
+        unitHi: document.getElementById("unit-hi"),
+        valMq: document.getElementById("val-mq"),
+        unitMq: document.getElementById("unit-mq"),
+        sevTemp: document.getElementById("sev-temp"),
+        sevHum: document.getElementById("sev-hum"),
+        sevHi: document.getElementById("sev-hi"),
+        sevMq: document.getElementById("sev-mq"),
+        warnTemp: document.getElementById("warn-temp"),
+        warnHum: document.getElementById("warn-hum"),
+        warnHi: document.getElementById("warn-hi"),
+        warnMq: document.getElementById("warn-mq"),
+        gaugeTemp: document.getElementById("gauge-temp"),
+        gaugeHum: document.getElementById("gauge-hum"),
+        gaugeHi: document.getElementById("gauge-hi"),
+        gaugeMq: document.getElementById("gauge-mq"),
+        cardTemp: document.getElementById("card-temp"),
+        cardHum: document.getElementById("card-hum"),
+        cardHi: document.getElementById("card-hi"),
+        cardMq: document.getElementById("card-mq"),
+        sparkTemp: document.getElementById("spark-temp"),
+        sparkHum: document.getElementById("spark-hum"),
+        sparkHi: document.getElementById("spark-hi"),
+        sparkMq: document.getElementById("spark-mq"),
+        overallBanner: document.getElementById("overall-alert-banner"),
+        overallTitle: document.getElementById("overall-alert-title"),
+        overallDesc: document.getElementById("overall-alert-desc"),
+        riskScore: document.getElementById("composite-risk-score"),
+        decisionUpdatedAt: document.getElementById("decision-updated-at"),
+        dsThermalBadge: document.getElementById("ds-thermal-badge"),
+        dsThermalMsg: document.getElementById("ds-thermal-msg"),
+        dsThermalActions: document.getElementById("ds-thermal-actions"),
+        dsGasBadge: document.getElementById("ds-gas-badge"),
+        dsGasMsg: document.getElementById("ds-gas-msg"),
+        dsGasActions: document.getElementById("ds-gas-actions"),
+        dsHumBadge: document.getElementById("ds-humidity-badge"),
+        dsHumMsg: document.getElementById("ds-humidity-msg"),
+        dsHumActions: document.getElementById("ds-humidity-actions"),
+        dsTelBadge: document.getElementById("ds-telemetry-badge"),
+        dsTelMsg: document.getElementById("ds-telemetry-msg"),
+        dsTelActions: document.getElementById("ds-telemetry-actions")
+      };
+
+      const history = { temp: [], hum: [], hi: [], mq: [] };
+      let pollTimer = null;
+      let isPaused = false;
+      let previewAlertStep = 0; // 0 = off, 1 = Elevated Caution, 2 = Critical Gas/Heat Alert
+      let fallbackWalk = { dt: 0, dh: 0, dmq: 0 };
+      let tempUnit = "C";   // "C" or "F"
+      let gasUnit = "ppm";  // "ppm" or "mgm3"
+      let lastReading = null;
+      let lastMeta = null;
+
+      function toDisplayTemp(tempC) {
+        return tempUnit === "F" ? (tempC * 9 / 5 + 32) : tempC;
+      }
+
+      function fmtTemp(tempC) {
+        return `${toDisplayTemp(tempC).toFixed(1)}°${tempUnit}`;
+      }
+
+      function toDisplayGas(ppm, tempC) {
+        if (gasUnit === "mgm3") {
+          const tK = (Number.isFinite(tempC) ? tempC : 25) + 273.15;
+          return ppm * (44.01 / (0.082057 * tK));
+        }
+        return ppm;
+      }
+
+      function fmtGas(ppm, tempC, fallbackUnit = "ppm") {
+        if (gasUnit === "mgm3") {
+          return `${Math.round(toDisplayGas(ppm, tempC))} mg/m³`;
+        }
+        return `${Math.round(ppm)} ${fallbackUnit}`;
+      }
+
+      function syncUnitButtons() {
+        if (els.tempUnitGroup) {
+          els.tempUnitGroup.querySelectorAll(".unit-btn").forEach(btn => {
+            btn.classList.toggle("active", btn.getAttribute("data-unit") === tempUnit);
+          });
+        }
+        if (els.gasUnitGroup) {
+          els.gasUnitGroup.querySelectorAll(".unit-btn").forEach(btn => {
+            btn.classList.toggle("active", btn.getAttribute("data-unit") === gasUnit);
+          });
+        }
+      }
+
+      // Theme sync
+      function applyUiTheme(mode) {
+        const theme = mode === "night" ? "night" : "day";
+        document.documentElement.setAttribute("data-theme", theme);
+        try { localStorage.setItem(STORAGE_THEME_KEY, theme); } catch (_) {}
+        const dayOpt = els.uiThemeToggle.querySelector(".theme-day");
+        const nightOpt = els.uiThemeToggle.querySelector(".theme-night");
+        dayOpt.classList.toggle("active", theme === "day");
+        nightOpt.classList.toggle("active", theme === "night");
+        els.uiThemeToggle.setAttribute("aria-checked", String(theme === "day"));
+      }
+
+      (function initThemeAndUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const paramEp = params.get("endpoint");
+        let savedTheme = "day";
+        try {
+          const st = localStorage.getItem(STORAGE_THEME_KEY);
+          if (st === "night" || st === "day") savedTheme = st;
+          const savedEp = localStorage.getItem(STORAGE_ENDPOINT_KEY);
+          if (paramEp) els.espUrlInput.value = paramEp;
+          else if (savedEp) els.espUrlInput.value = savedEp;
+          const savedTempUnit = localStorage.getItem(STORAGE_TEMP_UNIT_KEY);
+          if (savedTempUnit === "F" || savedTempUnit === "C") tempUnit = savedTempUnit;
+          const savedGasUnit = localStorage.getItem(STORAGE_GAS_UNIT_KEY);
+          if (savedGasUnit === "mgm3" || savedGasUnit === "ppm") gasUnit = savedGasUnit;
+        } catch (_) {}
+        applyUiTheme(savedTheme);
+        syncUnitButtons();
+      })();
+
+      if (els.tempUnitGroup) {
+        els.tempUnitGroup.addEventListener("click", (e) => {
+          const btn = e.target.closest(".unit-btn");
+          if (!btn) return;
+          const next = btn.getAttribute("data-unit");
+          if ((next === "C" || next === "F") && next !== tempUnit) {
+            tempUnit = next;
+            try { localStorage.setItem(STORAGE_TEMP_UNIT_KEY, tempUnit); } catch (_) {}
+            syncUnitButtons();
+            if (lastReading && lastMeta) renderReading(lastReading, lastMeta, true);
+          }
+        });
+      }
+
+      if (els.gasUnitGroup) {
+        els.gasUnitGroup.addEventListener("click", (e) => {
+          const btn = e.target.closest(".unit-btn");
+          if (!btn) return;
+          const next = btn.getAttribute("data-unit");
+          if ((next === "ppm" || next === "mgm3") && next !== gasUnit) {
+            gasUnit = next;
+            try { localStorage.setItem(STORAGE_GAS_UNIT_KEY, gasUnit); } catch (_) {}
+            syncUnitButtons();
+            if (lastReading && lastMeta) renderReading(lastReading, lastMeta, true);
+          }
+        });
+      }
+
+      els.uiThemeToggle.addEventListener("click", () => {
+        const current = document.documentElement.getAttribute("data-theme");
+        applyUiTheme(current === "day" ? "night" : "day");
+      });
+
+      // Live Date, Time & Day/Night Indicator
+      function updateClockAndDayNight() {
+        const now = new Date();
+        els.liveTime.textContent = now.toLocaleTimeString("en-IN", {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: true
+        });
+        els.liveDate.textContent = now.toLocaleDateString("en-IN", {
+          weekday: "long",
+          day: "2-digit",
+          month: "short",
+          year: "numeric"
+        });
+
+        const hour = now.getHours();
+        const isDaytime = hour >= 6 && hour < 18;
+        els.dayNightChip.classList.toggle("day-phase-day", isDaytime);
+        els.dayNightChip.classList.toggle("day-phase-night", !isDaytime);
+        els.dayNightIcon.textContent = isDaytime ? "☀️" : "🌙";
+        els.dayNightLabel.textContent = isDaytime ? "Daytime (06:00–18:00)" : "Nighttime (18:00–06:00)";
+      }
+      updateClockAndDayNight();
+      setInterval(updateClockAndDayNight, 1000);
+
+      // NOAA / Rothfusz Heat Index in Celsius
+      function computeHeatIndexC(tempC, rh) {
+        if (!Number.isFinite(tempC) || !Number.isFinite(rh)) return tempC;
+        if (tempC < 26.7) {
+          // Steadman simple formula for milder conditions
+          const tf = tempC * 9 / 5 + 32;
+          const hiF = 0.5 * (tf + 61.0 + ((tf - 68.0) * 1.2) + (rh * 0.094));
+          const avgF = (hiF + tf) / 2;
+          if (avgF < 80) return +((avgF - 32) * 5 / 9).toFixed(1);
+        }
+        const T = tempC * 9 / 5 + 32;
+        const R = Math.max(0, Math.min(100, rh));
+        let HI = -42.379 + 2.04901523 * T + 10.14333127 * R
+          - 0.22475541 * T * R - 0.00683783 * T * T
+          - 0.05481717 * R * R + 0.00122874 * T * T * R
+          + 0.00085282 * T * R * R - 0.00000199 * T * T * R * R;
+        if (R < 13 && T >= 80 && T <= 112) {
+          HI -= ((13 - R) / 4) * Math.sqrt((17 - Math.abs(T - 95)) / 17);
+        } else if (R > 85 && T >= 80 && T <= 87) {
+          HI += ((R - 85) / 10) * ((87 - T) / 5);
+        }
+        return +((HI - 32) * 5 / 9).toFixed(1);
+      }
+
+      // Kolkata seasonal indoor climate approximation based on month & hour
+      function getKolkataClimateFallback(now = new Date()) {
+        const month = now.getMonth();
+        const nextMonth = (month + 1) % 12;
+        const dayFrac = (now.getDate() - 1) / 30;
+        const m0 = KOLKATA_CLIMATOLOGY[month];
+        const m1 = KOLKATA_CLIMATOLOGY[nextMonth];
+
+        const minT = m0[0] + (m1[0] - m0[0]) * dayFrac;
+        const maxT = m0[1] + (m1[1] - m0[1]) * dayFrac;
+        const maxRH = m0[2] + (m1[2] - m0[2]) * dayFrac;
+        const minRH = m0[3] + (m1[3] - m0[3]) * dayFrac;
+
+        // Diurnal phase: trough around 02:30/05:30, peak around 14:30
+        const hr = now.getHours() + now.getMinutes() / 60;
+        const diurnal = 0.5 + 0.5 * Math.cos(((hr - 14.5) / 24) * 2 * Math.PI); // 1 at 14:30, 0 at 02:30
+
+        // Indoor microclimate damping (slightly warmer indoors at night, slightly buffered at peak)
+        const outdoorT = minT + (maxT - minT) * diurnal;
+        const indoorT = outdoorT + (1 - diurnal) * 1.6 - diurnal * 0.6;
+        const outdoorRH = maxRH - (maxRH - minRH) * diurnal;
+        const indoorRH = Math.min(92, Math.max(35, outdoorRH - 2.5));
+
+        // Gentle bounded random walk for realistic live feel
+        fallbackWalk.dt = Math.max(-0.4, Math.min(0.4, fallbackWalk.dt + (Math.random() - 0.5) * 0.12));
+        fallbackWalk.dh = Math.max(-1.8, Math.min(1.8, fallbackWalk.dh + (Math.random() - 0.5) * 0.6));
+        fallbackWalk.dmq = Math.max(-25, Math.min(35, fallbackWalk.dmq + (Math.random() - 0.5) * 10));
+
+        const temp = +(indoorT + fallbackWalk.dt).toFixed(1);
+        const hum = +(indoorRH + fallbackWalk.dh).toFixed(1);
+        const heatIndex = computeHeatIndexC(temp, hum);
+
+        // Typical urban Kolkata indoor CO2-eq / MQ-135 baseline (higher during daytime occupancy)
+        const baseMq = (hr >= 9 && hr <= 19) ? 435 : 385;
+        const mq135 = Math.round(baseMq + fallbackWalk.dmq);
+
+        return {
+          temperature: temp,
+          humidity: hum,
+          heatIndex,
+          mq135,
+          monthName: now.toLocaleString("en-IN", { month: "short" }),
+          phaseLabel: (hr >= 6 && hr < 18) ? "Daytime" : "Nighttime"
+        };
+      }
+
+      // Normalize flexible ESP32 JSON keys
+      function parseEsp32Payload(data) {
+        if (!data || typeof data !== "object") return null;
+        const pickNum = (keys) => {
+          for (const k of keys) {
+            if (data[k] !== undefined && data[k] !== null && data[k] !== "") {
+              const n = Number(data[k]);
+              if (Number.isFinite(n)) return n;
+            }
+          }
+          return null;
+        };
+
+        const temperature = pickNum(["temperature", "temp", "t", "temp_c", "dht_temp"]);
+        const humidity = pickNum(["humidity", "hum", "h", "rh", "dht_hum"]);
+        let heatIndex = pickNum(["heatIndex", "heat_index", "hi", "heatindex"]);
+        let mq135 = pickNum(["mq135", "gas", "ppm", "co2", "aqi", "voc", "mq135_ppm"]);
+        const rawAdc = pickNum(["raw", "adc", "mq135_raw"]);
+
+        if (temperature === null && humidity === null && mq135 === null && rawAdc === null) {
+          return null;
+        }
+
+        const safeTemp = temperature !== null ? +temperature.toFixed(1) : 25.0;
+        const safeHum = humidity !== null ? +humidity.toFixed(1) : 60.0;
+        if (heatIndex === null) {
+          heatIndex = computeHeatIndexC(safeTemp, safeHum);
+        } else {
+          heatIndex = +heatIndex.toFixed(1);
+        }
+
+        let mqUnit = "ppm";
+        if (mq135 === null && rawAdc !== null) {
+          // Approximate 12-bit ESP32 ADC (0..4095) -> 300..2500 ppm if uncalibrated raw is sent
+          mq135 = Math.round(300 + (Math.max(0, Math.min(4095, rawAdc)) / 4095) * 2200);
+          mqUnit = "ppm (est)";
+        } else if (mq135 !== null) {
+          mq135 = Math.round(mq135);
+        } else {
+          mq135 = 400;
+        }
+
+        return { temperature: safeTemp, humidity: safeHum, heatIndex, mq135, mqUnit };
+      }
+
+      // Evaluation & Warning Rules
+      function evaluateTemp(t) {
+        const hi37 = fmtTemp(37);
+        const r32 = fmtTemp(32);
+        const r28 = fmtTemp(28);
+        const r16 = fmtTemp(16);
+        if (t >= 37) return { level: "danger", badge: "Extreme Heat", pct: 95, msg: `Critical indoor heat (≥${hi37}). Immediate cooling & work stoppage for heavy tasks.` };
+        if (t >= 32) return { level: "warning", badge: "High Heat", pct: 75, msg: `Elevated thermal load (${r32}–${hi37}). Activate fans/AC and enforce hydration breaks.` };
+        if (t >= 28) return { level: "caution", badge: "Warm", pct: 52, msg: `Slightly warm (${r28}–${r32}). Ensure cross-ventilation and drinking water access.` };
+        if (t < 16) return { level: "caution", badge: "Cool", pct: 22, msg: `Cool indoor air (<${r16}). Provide light thermal protection if sedentary.` };
+        return { level: "optimal", badge: "Optimal", pct: 35, msg: `Comfortable indoor thermal range (${r16}–${r28}) for occupational activity.` };
+      }
+
+      function evaluateHum(rh) {
+        if (rh > 75) return { level: "warning", badge: "Very Humid", pct: Math.min(100, rh), msg: "High moisture (>75%). Impairs sweat cooling and promotes mold growth." };
+        if (rh > 60) return { level: "caution", badge: "Moderately Humid", pct: rh, msg: "Elevated humidity (60–75%). Increase air circulation or dehumidification." };
+        if (rh < 30) return { level: "caution", badge: "Dry Air", pct: rh, msg: "Low humidity (<30%). May cause dry throat/eye irritation." };
+        return { level: "optimal", badge: "Optimal", pct: rh, msg: "Healthy indoor relative humidity (30–60%) supporting evaporative cooling." };
+      }
+
+      function evaluateHeatIndex(hi) {
+        const t54 = fmtTemp(54);
+        const t41 = fmtTemp(41);
+        const t32 = fmtTemp(32);
+        const t27 = fmtTemp(27);
+        if (hi >= 54) return { level: "danger", badge: "Extreme Danger", pct: 100, msg: `Heatstroke imminent (≥${t54}). Halt indoor hot-process exposure immediately.` };
+        if (hi >= 41) return { level: "danger", badge: "Danger", pct: 86, msg: `Heat exhaustion likely (${t41}–${t54}). Mandatory cooling & 30/30 work-rest cycle.` };
+        if (hi >= 32) return { level: "warning", badge: "Extreme Caution", pct: 66, msg: `Heat cramps/exhaustion possible (${t32}–${t41}). Provide ORS/water & shaded rest.` };
+        if (hi >= 27) return { level: "caution", badge: "Caution", pct: 46, msg: `Fatigue possible with prolonged exposure (${t27}–${t32}). Monitor workers.` };
+        return { level: "optimal", badge: "Safe", pct: Math.max(15, Math.min(40, (hi / 55) * 100)), msg: `Low apparent heat stress (<${t27}). Normal work schedule safe.` };
+      }
+
+      function evaluateMq135(ppm, tempC) {
+        const g2000 = fmtGas(2000, tempC);
+        const g1000 = fmtGas(1000, tempC);
+        const g450 = fmtGas(450, tempC);
+        if (ppm >= 2000) return { level: "danger", badge: "Hazardous Gas", pct: 98, msg: `Hazardous gas/smoke concentration (≥${g2000}). Evacuate & ventilate immediately.` };
+        if (ppm >= 1000) return { level: "warning", badge: "Poor Air", pct: 74, msg: `Elevated VOC/CO₂/ammonia (≥${g1000}). Switch on exhaust & open windows.` };
+        if (ppm >= 450) return { level: "caution", badge: "Moderate", pct: 48, msg: `Slightly stuffy air (${g450}–${g1000}). Increase fresh-air intake.` };
+        return { level: "optimal", badge: "Clean Air", pct: Math.max(12, Math.min(35, (ppm / 2000) * 100)), msg: `Clean indoor air baseline (<${g450} CO₂-eq). No gas hazard detected.` };
+      }
+
+      function setCardVisual(cardEl, sevEl, gaugeEl, warnEl, ev) {
+        cardEl.classList.remove("level-optimal", "level-caution", "level-warning", "level-danger");
+        cardEl.classList.add(`level-${ev.level}`);
+        sevEl.className = `severity-pill sev-${ev.level}`;
+        sevEl.textContent = ev.badge;
+        gaugeEl.style.width = `${Math.max(6, Math.min(100, ev.pct))}%`;
+        warnEl.textContent = ev.msg;
+      }
+
+      function drawSparkline(svgEl, values, colorHex) {
+        if (!values || values.length < 2) {
+          svgEl.innerHTML = "";
+          return;
+        }
+        const min = Math.min(...values);
+        const max = Math.max(...values);
+        const span = Math.max(0.5, max - min);
+        const w = 240;
+        const h = 36;
+        const pts = values.map((v, i) => {
+          const x = (i / (values.length - 1)) * w;
+          const y = h - 4 - ((v - min) / span) * (h - 8);
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(" ");
+        svgEl.innerHTML = `<polyline fill="none" stroke="${colorHex}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />`;
+      }
+
+      const LEVEL_RANK = { optimal: 0, caution: 1, warning: 2, danger: 3 };
+      const LEVEL_COLORS = { optimal: "#10b981", caution: "#eab308", warning: "#f97316", danger: "#ef4444" };
+
+      function renderActions(ulEl, items) {
+        ulEl.innerHTML = items.map(txt => `<li>${txt}</li>`).join("");
+      }
+
+      function updateDecisionSupport(reading, meta) {
+        const evT = evaluateTemp(reading.temperature);
+        const evH = evaluateHum(reading.humidity);
+        const evHI = evaluateHeatIndex(reading.heatIndex);
+        const evMQ = evaluateMq135(reading.mq135, reading.temperature);
+        const tempDisp = fmtTemp(reading.temperature);
+        const hiDisp = fmtTemp(reading.heatIndex);
+        const gasDisp = fmtGas(reading.mq135, reading.temperature, reading.mqUnit);
+
+        // Thermal & Heat Stress
+        const worstThermal = LEVEL_RANK[evHI.level] >= LEVEL_RANK[evT.level] ? evHI : evT;
+        els.dsThermalBadge.className = `severity-pill sev-${worstThermal.level}`;
+        els.dsThermalBadge.textContent = worstThermal.badge;
+        if (worstThermal.level === "danger") {
+          els.dsThermalMsg.textContent = `Critical thermal risk (Temp ${tempDisp}, Heat Index ${hiDisp}).`;
+          renderActions(els.dsThermalActions, [
+            "Suspend strenuous indoor work; move personnel to air-conditioned recovery rooms.",
+            "Enforce 30 min work / 30 min rest with cool drinking water + ORS (250 ml every 15–20 min).",
+            "Monitor workers for dizziness, tachycardia, or confusion (heatstroke red flags)."
+          ]);
+        } else if (worstThermal.level === "warning") {
+          els.dsThermalMsg.textContent = `Elevated heat stress (Heat Index ${hiDisp}). Preventive scheduling required.`;
+          renderActions(els.dsThermalActions, [
+            "Adopt 45 min work / 15 min shaded or cooled rest breaks.",
+            `Provide cool potable water (${fmtTemp(15)}–${fmtTemp(20)}) at workstations and activate spot coolers.`,
+            "Watch vulnerable or newly acclimatized staff closely."
+          ]);
+        } else if (worstThermal.level === "caution") {
+          els.dsThermalMsg.textContent = `Mild thermal elevation (Temp ${tempDisp}, HI ${hiDisp}).`;
+          renderActions(els.dsThermalActions, [
+            "Maintain steady air movement with ceiling/pedestal fans.",
+            "Encourage regular hydration every 30 minutes."
+          ]);
+        } else {
+          els.dsThermalMsg.textContent = `Optimal thermal profile (Temp ${tempDisp}, HI ${hiDisp}).`;
+          renderActions(els.dsThermalActions, [
+            "Normal work-rest regimen safe.",
+            "Continue passive monitoring via DHT22 sensor."
+          ]);
+        }
+
+        // Gas / Ventilation
+        els.dsGasBadge.className = `severity-pill sev-${evMQ.level}`;
+        els.dsGasBadge.textContent = evMQ.badge;
+        if (evMQ.level === "danger") {
+          els.dsGasMsg.textContent = `Hazardous MQ-135 reading (${gasDisp}). Possible toxic vapor, NH₃, smoke, or severe CO₂ buildup.`;
+          renderActions(els.dsGasActions, [
+            "Evacuate affected indoor room immediately and open all emergency exhaust vents.",
+            "Inspect chemical storage, LPG/solvent lines, or combustion sources before re-entry.",
+            "Use appropriate respiratory PPE (SCBA/cartridge per hazard) during inspection."
+          ]);
+        } else if (evMQ.level === "warning") {
+          els.dsGasMsg.textContent = `Poor indoor air quality (${gasDisp}). Contaminant accumulation detected.`;
+          renderActions(els.dsGasActions, [
+            "Turn on mechanical exhaust fans and open opposite windows for cross-ventilation.",
+            "Pause indoor soldering, solvent cleaning, or high-emission operations temporarily."
+          ]);
+        } else if (evMQ.level === "caution") {
+          els.dsGasMsg.textContent = `Moderate air stiffness (${gasDisp}).`;
+          renderActions(els.dsGasActions, [
+            "Increase fresh outdoor air intake or reduce room overcrowding.",
+            "Recheck MQ-135 trend over the next 5 minutes."
+          ]);
+        } else {
+          els.dsGasMsg.textContent = `Clean indoor air (${gasDisp}).`;
+          renderActions(els.dsGasActions, [
+            "Standard ventilation rate is sufficient.",
+            "MQ-135 baseline stable."
+          ]);
+        }
+
+        // Humidity Advisory
+        els.dsHumBadge.className = `severity-pill sev-${evH.level}`;
+        els.dsHumBadge.textContent = evH.badge;
+        if (reading.humidity > 75) {
+          els.dsHumMsg.textContent = `High moisture (${reading.humidity}%) sharply reduces evaporative sweat cooling.`;
+          renderActions(els.dsHumActions, [
+            "Avoid evaporative/mist coolers (ineffective above 75% RH); use dehumidifiers or AC dry mode.",
+            "Inspect walls/HVAC ducts for condensation and fungal/mold risk."
+          ]);
+        } else if (reading.humidity < 30) {
+          els.dsHumMsg.textContent = `Dry indoor air (${reading.humidity}%).`;
+          renderActions(els.dsHumActions, [
+            "Reduce over-chilling or add humidification if occupants report mucosal dryness."
+          ]);
+        } else {
+          els.dsHumMsg.textContent = `Humidity at ${reading.humidity}% supports normal thermoregulation.`;
+          renderActions(els.dsHumActions, [
+            "Maintain current ventilation and moisture balance."
+          ]);
+        }
+
+        // Sensor & Kolkata Context
+        if (meta.isLive) {
+          els.dsTelBadge.className = "severity-pill sev-optimal";
+          els.dsTelBadge.textContent = "ESP32 Live";
+          els.dsTelMsg.textContent = `Receiving live local HTTP telemetry from ESP32 (${meta.endpoint}) in ${meta.latencyMs} ms.`;
+          renderActions(els.dsTelActions, [
+            `Last packet received at ${meta.timestampStr}.`,
+            "DHT22 + MQ-135 hardware readings active."
+          ]);
+        } else {
+          els.dsTelBadge.className = "severity-pill sev-caution";
+          els.dsTelBadge.textContent = meta.isPreview ? "Alert Preview" : "Kolkata Fallback";
+          els.dsTelMsg.textContent = meta.isPreview
+            ? "Previewing high-risk threshold response for decision-support testing."
+            : `ESP32 offline — using seasonal Kolkata climate approximation (${meta.fallbackInfo.monthName}, ${meta.fallbackInfo.phaseLabel}).`;
+          renderActions(els.dsTelActions, [
+            meta.isPreview ? "Click 'Preview Alert State' again to return to live/fallback polling." : "Start your ESP32 local HTTP server and click 'Connect / Poll Now' for live hardware telemetry.",
+            "Verify ESP32 IP address, Wi-Fi subnet, and CORS header (Access-Control-Allow-Origin: *)."
+          ]);
+        }
+
+        // Overall Composite Risk Score & Banner
+        const tScore = Math.max(0, Math.min(25, ((reading.temperature - 22) / 18) * 25));
+        const hScore = reading.humidity > 60 ? Math.min(20, ((reading.humidity - 60) / 30) * 20) : 4;
+        const hiScore = Math.max(0, Math.min(30, ((reading.heatIndex - 24) / 24) * 30));
+        const mqScore = Math.max(0, Math.min(25, ((reading.mq135 - 350) / 1700) * 25));
+        const totalRisk = Math.min(100, Math.max(5, Math.round(tScore + hScore + hiScore + mqScore)));
+
+        const maxRank = Math.max(LEVEL_RANK[evT.level], LEVEL_RANK[evH.level], LEVEL_RANK[evHI.level], LEVEL_RANK[evMQ.level]);
+        const overallLevel = ["optimal", "caution", "warning", "danger"][maxRank];
+        const overallLabel = ["Optimal", "Caution Advisory", "Warning Alert", "Critical Hazard"][maxRank];
+
+        els.overallBanner.className = `alert-banner risk-${overallLevel}`;
+        els.overallTitle.textContent = `Indoor Environment Status: ${overallLabel}`;
+        els.riskScore.textContent = `${totalRisk} / 100`;
+
+        const activeWarnings = [];
+        if (LEVEL_RANK[evHI.level] >= 1) activeWarnings.push(`Heat Index (${evHI.badge})`);
+        if (LEVEL_RANK[evT.level] >= 1) activeWarnings.push(`Temperature (${evT.badge})`);
+        if (LEVEL_RANK[evH.level] >= 1) activeWarnings.push(`Humidity (${evH.badge})`);
+        if (LEVEL_RANK[evMQ.level] >= 1) activeWarnings.push(`MQ-135 Gas (${evMQ.badge})`);
+
+        els.overallDesc.textContent = activeWarnings.length > 0
+          ? `Active advisories: ${activeWarnings.join(" • ")}. Follow the corresponding control actions below.`
+          : "All four indoor environmental parameters are within safe occupational comfort thresholds.";
+        els.decisionUpdatedAt.textContent = `Updated: ${meta.timestampStr}`;
+      }
+
+      function renderReading(reading, meta, skipHistory = false) {
+        lastReading = reading;
+        lastMeta = meta;
+
+        const evT = evaluateTemp(reading.temperature);
+        const evH = evaluateHum(reading.humidity);
+        const evHI = evaluateHeatIndex(reading.heatIndex);
+        const evMQ = evaluateMq135(reading.mq135, reading.temperature);
+
+        els.valTemp.textContent = toDisplayTemp(reading.temperature).toFixed(1);
+        els.unitTemp.textContent = `°${tempUnit}`;
+        els.valHum.textContent = reading.humidity.toFixed(1);
+        els.valHi.textContent = toDisplayTemp(reading.heatIndex).toFixed(1);
+        els.unitHi.textContent = `°${tempUnit}`;
+        els.valMq.textContent = String(Math.round(toDisplayGas(reading.mq135, reading.temperature)));
+        els.unitMq.textContent = gasUnit === "mgm3" ? "mg/m³" : (reading.mqUnit || "ppm");
+
+        setCardVisual(els.cardTemp, els.sevTemp, els.gaugeTemp, els.warnTemp, evT);
+        setCardVisual(els.cardHum, els.sevHum, els.gaugeHum, els.warnHum, evH);
+        setCardVisual(els.cardHi, els.sevHi, els.gaugeHi, els.warnHi, evHI);
+        setCardVisual(els.cardMq, els.sevMq, els.gaugeMq, els.warnMq, evMQ);
+
+        if (!skipHistory) {
+          history.temp.push(reading.temperature);
+          history.hum.push(reading.humidity);
+          history.hi.push(reading.heatIndex);
+          history.mq.push(reading.mq135);
+          for (const k of Object.keys(history)) {
+            if (history[k].length > MAX_HISTORY) history[k].shift();
+          }
+        }
+
+        drawSparkline(els.sparkTemp, history.temp.map(v => toDisplayTemp(v)), LEVEL_COLORS[evT.level]);
+        drawSparkline(els.sparkHum, history.hum, LEVEL_COLORS[evH.level]);
+        drawSparkline(els.sparkHi, history.hi.map(v => toDisplayTemp(v)), LEVEL_COLORS[evHI.level]);
+        drawSparkline(els.sparkMq, history.mq.map(v => toDisplayGas(v, reading.temperature)), LEVEL_COLORS[evMQ.level]);
+
+        updateDecisionSupport(reading, meta);
+      }
+
+      async function pollSensors() {
+        const now = new Date();
+        const timestampStr = now.toLocaleTimeString("en-IN", { hour12: true });
+
+        if (previewAlertStep > 0) {
+          const preview = previewAlertStep === 1
+            ? { temperature: 33.4, humidity: 72.0, heatIndex: computeHeatIndexC(33.4, 72.0), mq135: 1180, mqUnit: "ppm" }
+            : { temperature: 38.2, humidity: 78.5, heatIndex: computeHeatIndexC(38.2, 78.5), mq135: 2280, mqUnit: "ppm" };
+          els.espStatusChip.className = "status-chip esp-fallback";
+          els.espStatusText.textContent = "Preview Mode • Alert Simulation";
+          els.connDetail.textContent = `Simulated threshold test (Tier ${previewAlertStep}/2)`;
+          els.srcDetail.textContent = "Source: Decision-Support Preview";
+          renderReading(preview, { isLive: false, isPreview: true, timestampStr });
+          return;
+        }
+
+        const endpoint = (els.espUrlInput.value || "").trim();
+        try { localStorage.setItem(STORAGE_ENDPOINT_KEY, endpoint); } catch (_) {}
+
+        if (endpoint) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 1800);
+          const started = performance.now();
+          try {
+            const resp = await fetch(endpoint, { signal: controller.signal, cache: "no-store" });
+            clearTimeout(timer);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const json = await resp.json();
+            const parsed = parseEsp32Payload(json);
+            if (!parsed) throw new Error("Unrecognized sensor JSON fields");
+            const latencyMs = Math.round(performance.now() - started);
+
+            els.espStatusChip.className = "status-chip esp-online";
+            els.espStatusText.textContent = `ESP32 ONLINE (${latencyMs} ms)`;
+            els.connDetail.textContent = `Connected to ${endpoint} • Last packet ${timestampStr}`;
+            els.srcDetail.textContent = "Source: Live ESP32 Hardware (DHT22 + MQ-135)";
+            renderReading(parsed, { isLive: true, endpoint, latencyMs, timestampStr });
+            return;
+          } catch (err) {
+            clearTimeout(timer);
+            const fallback = getKolkataClimateFallback(now);
+            els.espStatusChip.className = "status-chip esp-fallback";
+            els.espStatusText.textContent = "ESP32 Offline • Kolkata Climate Fallback";
+            els.connDetail.textContent = `ESP32 unreachable (${err.name === "AbortError" ? "timeout" : err.message}) — retrying automatically`;
+            els.srcDetail.textContent = `Source: Kolkata Seasonal Approximation (${fallback.monthName} • ${fallback.phaseLabel})`;
+            renderReading(fallback, { isLive: false, isPreview: false, fallbackInfo: fallback, timestampStr });
+            return;
+          }
+        }
+
+        const fallback = getKolkataClimateFallback(now);
+        els.espStatusChip.className = "status-chip esp-fallback";
+        els.espStatusText.textContent = "ESP32 Offline • Kolkata Climate Fallback";
+        els.connDetail.textContent = "No ESP32 URL configured — running Kolkata seasonal climate model";
+        els.srcDetail.textContent = `Source: Kolkata Seasonal Approximation (${fallback.monthName} • ${fallback.phaseLabel})`;
+        renderReading(fallback, { isLive: false, isPreview: false, fallbackInfo: fallback, timestampStr });
+      }
+
+      function restartPolling() {
+        if (pollTimer) clearInterval(pollTimer);
+        if (!isPaused) {
+          const intervalMs = Number(els.pollSelect.value) || 3000;
+          pollTimer = setInterval(pollSensors, intervalMs);
+        }
+      }
+
+      els.connectBtn.addEventListener("click", () => {
+        previewAlertStep = 0;
+        els.simAlertBtn.textContent = "Preview Alert State";
+        pollSensors();
+        restartPolling();
+      });
+
+      els.pollSelect.addEventListener("change", restartPolling);
+
+      els.pauseBtn.addEventListener("click", () => {
+        isPaused = !isPaused;
+        els.pauseBtn.textContent = isPaused ? "Resume" : "Pause";
+        if (isPaused) {
+          if (pollTimer) clearInterval(pollTimer);
+        } else {
+          pollSensors();
+          restartPolling();
+        }
+      });
+
+      els.simAlertBtn.addEventListener("click", () => {
+        previewAlertStep = (previewAlertStep + 1) % 3;
+        els.simAlertBtn.textContent = previewAlertStep === 0
+          ? "Preview Alert State"
+          : (previewAlertStep === 1 ? "Preview Critical State" : "Exit Alert Preview");
+        pollSensors();
+      });
+
+      // Start immediately
+      pollSensors();
+      restartPolling();
+    })();
+  </script>
+</body>
+</html>
