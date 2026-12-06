@@ -541,6 +541,63 @@
       background: rgba(255, 255, 255, 0.12);
     }
 
+    .field-group input[readonly] {
+      opacity: 0.92;
+      cursor: default;
+      background: var(--pill-bg);
+    }
+
+    .btn.wifi-setup-btn {
+      background: rgba(2, 132, 199, 0.12);
+      border-color: rgba(2, 132, 199, 0.42);
+      color: #0369a1;
+      text-decoration: none;
+    }
+
+    html[data-theme="night"] .btn.wifi-setup-btn {
+      background: rgba(56, 189, 248, 0.14);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+
+    .esp-wifi-guide {
+      background: var(--pill-bg);
+      border: 1px solid var(--divider);
+      border-radius: 12px;
+      padding: 0.72rem 0.95rem;
+      font-size: 0.79rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .esp-wifi-guide-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--teal);
+      margin-bottom: 0.35rem;
+    }
+
+    .esp-wifi-guide ol {
+      padding-left: 1.2rem;
+      margin: 0;
+      display: grid;
+      gap: 0.22rem;
+    }
+
+    .esp-wifi-guide code {
+      background: rgba(15, 23, 42, 0.08);
+      padding: 0.06rem 0.32rem;
+      border-radius: 5px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    html[data-theme="night"] .esp-wifi-guide code {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
     /* 4 Parameter Cards */
     .params-grid {
       display: grid;
@@ -919,8 +976,8 @@
     <section class="esp-panel" aria-label="ESP32 Local HTTP Configuration">
       <div class="esp-controls-row">
         <div class="field-group">
-          <label for="esp-url-input">ESP32 Local HTTP Endpoint</label>
-          <input id="esp-url-input" type="url" value="http://aiohs-aiihph.local/data" placeholder="http://aiohs-aiihph.local/data" />
+          <label for="esp-url-input">ESP32 Local HTTP Endpoint (Fixed mDNS)</label>
+          <input id="esp-url-input" type="url" value="http://aiohs-aiihph.local/data" readonly title="Fixed mDNS endpoint for AI OHS ESP32 IAQ Node" />
         </div>
         <div class="field-group compact">
           <label for="poll-interval-select">Refresh</label>
@@ -947,6 +1004,7 @@
           </div>
         </div>
         <button type="button" id="connect-btn" class="btn primary">Connect / Poll Now</button>
+        <a href="http://aiohs-aiihph.local/wifi" target="_blank" rel="noopener" class="btn wifi-setup-btn" id="wifi-setup-btn" title="Open ESP32 Wi-Fi Setup Portal (connect to AIOHS-AIIHPH first if ESP32 is not on your current Wi-Fi)">📶 Wi-Fi Setup</a>
         <button type="button" id="pause-btn" class="btn">Pause</button>
         <button type="button" id="simulate-alert-btn" class="btn warn-test">Preview Alert State</button>
       </div>
@@ -956,14 +1014,21 @@
         <span id="data-source-detail">Source: Initializing...</span>
       </div>
 
+      <div class="esp-wifi-guide" aria-label="ESP32 Wi-Fi Setup Instructions">
+        <div class="esp-wifi-guide-title">Quick Wi-Fi Setup &amp; Live Connection Guide</div>
+        <ol>
+          <li><strong>Power ESP32:</strong> Plug the ESP32 into USB/5V power. It always uses the fixed mDNS endpoint <code>http://aiohs-aiihph.local/data</code>.</li>
+          <li><strong>Connect / Switch Wi-Fi (no password on ESP32 AP):</strong> If your computer changed Wi-Fi or this is first-time setup, connect your PC/phone to the open Wi-Fi <code>AIOHS-AIIHPH</code> (no password required), click <strong>📶 Wi-Fi Setup</strong> (opens <code>http://aiohs-aiihph.local/wifi</code> or <code>http://192.168.4.1/wifi</code>), choose your target Wi-Fi network, enter its password, and click <strong>Save &amp; Connect</strong>.</li>
+          <li><strong>View Live Telemetry:</strong> Switch your PC back to that same Wi-Fi, open this page in <strong>Google Chrome</strong> (click the icon left of the URL bar &rarr; <strong>Site settings</strong> &rarr; <strong>Insecure content &rarr; Allow</strong>), and click <strong>Connect / Poll Now</strong>.</li>
+        </ol>
+      </div>
+
       <details class="esp-help">
-        <summary>ESP32 Local HTTP JSON Format, Arduino Sketch &amp; Setup Notes</summary>
+        <summary>ESP32 Local HTTP JSON Format, Arduino Sketch &amp; Technical Notes</summary>
         <div class="esp-help-body">
-          Flash the included ESP32 sketch: <a href="esp32_indoor_air_quality_aiihph_bn_campus/esp32_indoor_air_quality_aiihph_bn_campus.ino" download="esp32_indoor_air_quality_aiihph_bn_campus.ino"><strong>Download esp32_indoor_air_quality_aiihph_bn_campus.ino</strong></a> (DHT22 on GPIO 4, MQ-135 on GPIO 34, fixed mDNS hostname <code>http://aiohs-aiihph.local/data</code> in both Wi-Fi STA and standalone SoftAP <code>AIOHS-AIIHPH</code> modes).<br />
-          Switching to a new Wi-Fi network? Open <a href="http://aiohs-aiihph.local/wifi" target="_blank" rel="noopener"><code>http://aiohs-aiihph.local/wifi</code></a> (or connect to ESP32 Wi-Fi <code>AIOHS-AIIHPH</code> and open <code>http://192.168.4.1/wifi</code>) to pick and save a new Wi-Fi without reflashing.<br />
-          Configure your ESP32 HTTP server to respond with JSON on your endpoint (for example <code>http://aiohs-aiihph.local/data</code>) and enable CORS: <code>server.sendHeader("Access-Control-Allow-Origin", "*");</code>.<br />
+          Flash the included ESP32 sketch: <a href="esp32_indoor_air_quality_aiihph_bn_campus/esp32_indoor_air_quality_aiihph_bn_campus.ino" download="esp32_indoor_air_quality_aiihph_bn_campus.ino"><strong>Download esp32_indoor_air_quality_aiihph_bn_campus.ino</strong></a> (DHT22 on GPIO 4, MQ-135 on GPIO 34, fixed mDNS hostname <code>http://aiohs-aiihph.local/data</code> in both Wi-Fi STA and open SoftAP <code>AIOHS-AIIHPH</code> modes).<br />
           Accepted JSON payload example: <code>{"temperature": 28.6, "humidity": 66.0, "heatIndex": 32.1, "mq135": 430}</code> (also accepts <code>temp</code>, <code>hum</code>, <code>heat_index</code>, <code>gas</code>, <code>ppm</code>, or <code>raw</code>). If <code>heatIndex</code> is omitted, it is computed automatically from DHT22 temperature &amp; humidity.<br />
-          <strong>Note:</strong> When opened over <code>https://</code> (GitHub Pages), browsers block plain <code>http://aiohs-aiihph.local/data</code> requests (Mixed Content) unless you allow <em>Insecure content</em> in Chrome/Edge Site Settings for this site, or open the ESP32's built-in live page directly at <a href="http://aiohs-aiihph.local/" target="_blank" rel="noopener"><code>http://aiohs-aiihph.local/</code></a>.
+          <strong>Note:</strong> Built-in ESP32 live dashboard &amp; calibration button are also available directly at <a href="http://aiohs-aiihph.local/" target="_blank" rel="noopener"><code>http://aiohs-aiihph.local/</code></a>.
         </div>
       </details>
     </section>
@@ -1142,7 +1207,7 @@
         [14.5, 26.2, 80, 54]  // Dec
       ];
 
-      const STORAGE_ENDPOINT_KEY = "ai_ohs_esp32_endpoint";
+      const FIXED_MDNS_ENDPOINT = "http://aiohs-aiihph.local/data";
       const STORAGE_THEME_KEY = "ai_ohs_theme";
       const STORAGE_TEMP_UNIT_KEY = "ai_ohs_temp_unit";
       const STORAGE_GAS_UNIT_KEY = "ai_ohs_gas_unit";
@@ -1282,12 +1347,9 @@
       }
 
       (function initThemeAndUrl() {
-        const params = new URLSearchParams(window.location.search);
-        const paramEp = params.get("endpoint");
+        els.espUrlInput.value = FIXED_MDNS_ENDPOINT;
         try {
-          const savedEp = localStorage.getItem(STORAGE_ENDPOINT_KEY);
-          if (paramEp) els.espUrlInput.value = paramEp;
-          else if (savedEp && savedEp !== "http://192.168.4.1/data") els.espUrlInput.value = savedEp;
+          localStorage.removeItem("ai_ohs_esp32_endpoint");
           const savedTempUnit = localStorage.getItem(STORAGE_TEMP_UNIT_KEY);
           if (savedTempUnit === "F" || savedTempUnit === "C") tempUnit = savedTempUnit;
           const savedGasUnit = localStorage.getItem(STORAGE_GAS_UNIT_KEY);
@@ -1764,8 +1826,8 @@
           return;
         }
 
-        const endpoint = (els.espUrlInput.value || "").trim();
-        try { localStorage.setItem(STORAGE_ENDPOINT_KEY, endpoint); } catch (_) {}
+        els.espUrlInput.value = FIXED_MDNS_ENDPOINT;
+        const endpoint = FIXED_MDNS_ENDPOINT;
 
         if (endpoint) {
           const controller = new AbortController();

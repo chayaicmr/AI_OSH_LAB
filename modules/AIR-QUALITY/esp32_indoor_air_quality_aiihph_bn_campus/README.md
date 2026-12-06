@@ -75,7 +75,7 @@ MQ-135 AO ────[ R1 = 1 kΩ ]────┬────► ESP32 GPIO 34
 
 2. **Wi-Fi Setup (No Reflashing Needed When Switching Networks):**
    - Optional default credentials (`DEFAULT_WIFI_SSID` / `DEFAULT_WIFI_PASS`) can be set in [`esp32_indoor_air_quality_aiihph_bn_campus.ino`](./esp32_indoor_air_quality_aiihph_bn_campus.ino), or left as `"YOUR_WIFI_SSID"`.
-   - If the saved Wi-Fi is unreachable within 12 s, the ESP32 automatically starts standalone AP **`AIOHS-AIIHPH`** (password `ai_ohs_lab_123`).
+   - If the saved Wi-Fi is unreachable within 12 s, the ESP32 automatically starts standalone open AP **`AIOHS-AIIHPH`** *(no password)*.
    - Connect your computer/phone to **`AIOHS-AIIHPH`**, open **`http://aiohs-aiihph.local/wifi`** (or **`http://192.168.4.1/wifi`**), select your new Wi-Fi network, enter its password, and click **Save & Connect**. Credentials are saved persistently in ESP32 flash (`Preferences`) across reboots.
    - You can also switch Wi-Fi networks anytime while connected by visiting **`http://aiohs-aiihph.local/wifi`**.
 
@@ -94,7 +94,7 @@ MQ-135 AO ────[ R1 = 1 kΩ ]────┬────► ESP32 GPIO 34
   - `http://aiohs-aiihph.local/wifi` (Wi-Fi scanner & network setup portal)
   - `http://aiohs-aiihph.local/calibrate` (Re-zero MQ-135 clean-air baseline to `415 ppm`)
 - **Standalone SoftAP Fallback** (starts automatically if saved Wi-Fi is unavailable):
-  - SSID: **`AIOHS-AIIHPH`** | Password: **`ai_ohs_lab_123`**
+  - SSID: **`AIOHS-AIIHPH`** | **Open Wi-Fi (no password)**
   - Endpoints: `http://aiohs-aiihph.local/data` or `http://192.168.4.1/wifi`
 
 Example JSON response from `/data` (CORS & Private Network Access enabled):

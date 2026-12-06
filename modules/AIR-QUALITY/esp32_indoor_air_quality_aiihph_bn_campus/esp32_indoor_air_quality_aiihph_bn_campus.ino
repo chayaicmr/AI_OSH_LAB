@@ -28,7 +28,7 @@
  *   - http://aiohs-aiihph.local/wifi       (Scan & switch Wi-Fi networks without reflashing)
  *   - http://aiohs-aiihph.local/calibrate  (Re-zero clean-air MQ-135 baseline to 415 ppm)
  *   - Fallback Wi-Fi SoftAP (if saved Wi-Fi is unreachable):
- *       SSID "AIOHS-AIIHPH" (pass "ai_ohs_lab_123") -> http://aiohs-aiihph.local/wifi or http://192.168.4.1/wifi
+ *       Open Wi-Fi SSID "AIOHS-AIIHPH" (no password) -> http://aiohs-aiihph.local/wifi or http://192.168.4.1/wifi
  */
 
 #include <WiFi.h>
@@ -41,15 +41,14 @@
 
 // -------------------- Wi-Fi & Host Configuration -------------
 // Optional default Wi-Fi (overridden automatically once configured via /wifi page)
-const char* DEFAULT_WIFI_SSID = "YOUR_WIFI_SSID";
-const char* DEFAULT_WIFI_PASS = "YOUR_WIFI_PASSWORD";
+const char* DEFAULT_WIFI_SSID = "drarka.in";
+const char* DEFAULT_WIFI_PASS = "arkaprabha@1985";
 
 // Fixed text-based hostname (accessible as http://aiohs-aiihph.local)
 const char* MDNS_HOST = "aiohs-aiihph";
 
-// Fallback Access Point credentials (active automatically if saved Wi-Fi is unavailable)
+// Fallback Access Point SSID (open Wi-Fi with no password; active automatically if saved Wi-Fi is unavailable)
 const char* AP_SSID = "AIOHS-AIIHPH";
-const char* AP_PASS = "ai_ohs_lab_123";
 
 // -------------------- Sensor Configuration -------------------
 #define DHTPIN     4
@@ -442,7 +441,7 @@ void connectWifiOrFallbackAp() {
     Serial.println("Starting standalone SoftAP mode (connect to AIOHS-AIIHPH to configure Wi-Fi or read live data)...");
     WiFi.disconnect(false);
     WiFi.mode(WIFI_AP_STA); // Keep STA active so /wifi can scan nearby networks!
-    WiFi.softAP(AP_SSID, AP_PASS);
+    WiFi.softAP(AP_SSID);    // Open Wi-Fi (no password)
     delay(150);
 
     IPAddress apIp = WiFi.softAPIP();
@@ -450,7 +449,7 @@ void connectWifiOrFallbackAp() {
     dnsServer.start(53, "*", apIp);
     startMdnsService();
 
-    Serial.print("SoftAP SSID: ");
+    Serial.print("SoftAP SSID (Open, no password): ");
     Serial.println(AP_SSID);
     Serial.print("SoftAP IP: ");
     Serial.println(apIp);
