@@ -580,7 +580,8 @@
             const lower = query.toLowerCase();
             const domainTerms = [
                 'occupier', 'inspector-cum-facilitator', 'safety officer', 'safety committee',
-                'welfare officer', 'canteen', 'creche', 'crèche', 'working hours', 'overtime',
+                'welfare officer', 'factory medical officer', 'medical officer', 'certifying surgeon',
+                'canteen', 'creche', 'crèche', 'working hours', 'overtime',
                 'spread over', 'contract labour', 'inter-state migrant', 'bocw', 'building',
                 'factory', 'factories', 'mines', 'major port', 'audio-visual', 'penalty',
                 'composition', 'appellate', 'registering officer', 'licence', 'license',
@@ -590,6 +591,15 @@
             for (const term of domainTerms) {
                 if (lower.includes(term)) anchors.push(term);
             }
+
+            // Also add significant query words (len >= 4) and 2-word phrases for exact phrase matching
+            const stopWords = new Set(['what', 'when', 'where', 'which', 'under', 'about', 'rules', 'rule', 'code', 'state', 'states', 'india', 'indian', 'oshwc', 'with', 'from', 'that', 'this', 'have', 'they', 'their', 'explain', 'tell', 'show']);
+            const words = lower.replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter(w => w.length >= 4 && !stopWords.has(w));
+            for (const w of words) anchors.push(w);
+            for (let i = 0; i < words.length - 1; i++) {
+                anchors.push(`${words[i]} ${words[i + 1]}`);
+            }
+
             if (/\bismw\b/i.test(lower)) anchors.push('inter-state migrant');
             if (/\bdgfasli\b/i.test(lower)) anchors.push('dgosh');
             if (/\blicense\b/i.test(lower)) anchors.push('licence');
@@ -633,9 +643,11 @@
                     const lowerText = chunk.text.toLowerCase();
                     let hits = 0;
                     for (const a of anchors) {
-                        if (lowerText.includes(a)) hits += 1;
+                        if (lowerText.includes(a)) {
+                            hits += a.includes(' ') ? 1.5 : 1;
+                        }
                     }
-                    boost += Math.min(0.18, hits * 0.045);
+                    boost += Math.min(0.24, hits * 0.045);
                 }
 
                 return {
@@ -644,6 +656,38 @@
                     score: cosine + boost
                 };
             }).sort((a, b) => b.score - a.score);
+
+            // When querying across ALL jurisdictions without naming one state, guarantee top representation
+            // across matching States + Central so one large state doesn't crowd out other states.
+            if ((!selectedFilter || selectedFilter === 'ALL') && targetJurisdictions.length === 0 && limit >= 8) {
+                const selected = [];
+                const seenTexts = new Set();
+                const bestByJur = new Map();
+                for (const item of scored) {
+                    const jur = item.jurisdiction || 'Central';
+                    if (!bestByJur.has(jur)) bestByJur.set(jur, []);
+                    const arr = bestByJur.get(jur);
+                    if (arr.length < 2 && item.score >= scored[0].score - 0.16) {
+                        arr.push(item);
+                    }
+                }
+                for (const arr of bestByJur.values()) {
+                    for (const item of arr) {
+                        if (selected.length < limit && !seenTexts.has(item.text)) {
+                            selected.push(item);
+                            seenTexts.add(item.text);
+                        }
+                    }
+                }
+                for (const item of scored) {
+                    if (selected.length >= limit) break;
+                    if (!seenTexts.has(item.text)) {
+                        selected.push(item);
+                        seenTexts.add(item.text);
+                    }
+                }
+                return selected.sort((a, b) => b.score - a.score);
+            }
 
             return scored.slice(0, limit);
         }
@@ -897,7 +941,7 @@ Top Semantic Match Confidence: ${Math.round(topMatchScore * 100)}%${confidenceTa
 
                         // Deduplicate consulted sources while keeping highest match % per source
                         const seenSources = new Map();
-                        for (const c of topChunks.slice(0, 12)) {
+                        for (const c of topChunks) {
                             const key = `[${c.jurisdiction || 'Central'}] ${c.source}`;
                             const pct = Math.round(c.cosineScore * 100);
                             if (!seenSources.has(key) || seenSources.get(key) < pct) {
@@ -905,7 +949,7 @@ Top Semantic Match Confidence: ${Math.round(topMatchScore * 100)}%${confidenceTa
                             }
                         }
                         const topSources = [...seenSources.entries()]
-                            .slice(0, 5)
+                            .slice(0, 8)
                             .map(([label, pct]) => `<li>${label} (Semantic Match: ${pct}%)</li>`)
                             .join("");
 
