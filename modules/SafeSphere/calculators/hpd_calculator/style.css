@@ -19,7 +19,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { 
     font-family: 'Outfit', sans-serif; 
-    background: linear-gradient(135deg, #be185d 0%, #86198f 32%, #4338ca 68%, #0284c7 100%);
+    background: linear-gradient(145deg, #3b2342 0%, #2a2448 45%, #1d2f52 78%, #163a59 100%);
     background-attachment: fixed;
     color: var(--text-main); 
     line-height: 1.5;
@@ -29,8 +29,8 @@ body {
 .bg-aurora {
     position: fixed; inset: 0; z-index: -1;
     background:
-        radial-gradient(circle at 15% 15%, rgba(244, 114, 182, 0.22) 0%, transparent 45%),
-        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.22) 0%, transparent 45%);
+        radial-gradient(circle at 15% 15%, rgba(244, 114, 182, 0.14) 0%, transparent 48%),
+        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.14) 0%, transparent 48%);
 }
 #particles-canvas { position: fixed; inset: 0; z-index: 0; opacity: 0.25; pointer-events: none; }
 
@@ -176,7 +176,7 @@ input:focus { border-color: var(--curr-theme); outline: none; box-shadow: 0 0 10
     position: relative; font-size: 0.65rem; color: var(--text-dim); font-weight: 800; 
 }
 
-.adequacy-status-badge { } /* Placeholder */
+.adequacy-status-badge {
     padding: 8px 16px; border-radius: 10px; font-size: 0.85rem; font-weight: 900;
     text-transform: uppercase; letter-spacing: 1px; display: inline-block;
 }

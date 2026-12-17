@@ -641,13 +641,13 @@
         let activeGroupingMode = "subject";
         let searchQuery = "";
 
-        // Determine color schemes based on tag categories
+        // Determine high-contrast WCAG AA+ color schemes based on tag categories
         function getTagColor(tag) {
-            if (tag === "Appellate Authority") return "#f59e0b"; // amber
-            if (["Enforcement", "Compounding Officer"].includes(tag)) return "#ef4444"; // red
-            if (["Statutory Authority", "Designated Authority", "Registering Officer"].includes(tag)) return "#06b6d4"; // cyan
-            if (["Operational Guideline", "Worker Guidelines"].includes(tag)) return "#a855f7"; // purple
-            return "#10b981"; // green
+            if (tag === "Appellate Authority") return "#b45309"; // deep amber
+            if (["Enforcement", "Compounding Officer"].includes(tag)) return "#be123c"; // deep rose
+            if (["Statutory Authority", "Designated Authority", "Registering Officer"].includes(tag)) return "#0369a1"; // deep blue
+            if (["Operational Guideline", "Worker Guidelines"].includes(tag)) return "#7e22ce"; // deep violet
+            return "#be185d"; // deep pink
         }
 
         // Main dynamic rendering function
@@ -675,13 +675,13 @@
                 // Check if no results found
                 if (filteredDocs.length === 0) {
                     dynamicContent.innerHTML = `
-                        <div class="fade-up" style="text-align: center; padding: 5rem 2rem; color: var(--text-dim); background: rgba(10, 15, 26, 0.45); backdrop-filter: blur(12px); border: 1px solid var(--glass-border); border-radius: 16px; width: 100%; max-width: 800px; margin: 2rem auto; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);">
-                            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" style="color: var(--primary-amber); margin-bottom: 1.5rem; opacity: 0.85;">
+                        <div class="fade-up" style="text-align: center; padding: 5rem 2rem; color: var(--text-dim); background: rgba(255, 255, 255, 0.85); backdrop-filter: blur(12px); border: 1px solid var(--glass-border); border-radius: 16px; width: 100%; max-width: 800px; margin: 2rem auto; box-shadow: 0 12px 32px rgba(236, 72, 153, 0.08);">
+                            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5" style="color: #db2777; margin-bottom: 1.5rem; opacity: 0.9;">
                                 <circle cx="11" cy="11" r="8"></circle>
                                 <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                             </svg>
-                            <h3 style="color: var(--text-white); font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem;">No Gazette Notifications Found</h3>
-                            <p style="font-size: 0.92rem; max-width: 450px; margin: 0 auto; color: var(--text-dim); line-height: 1.6;">We couldn't find any official gazette documents matching <strong style="color: var(--primary-amber);">"${escapeHtml(searchQuery)}"</strong>. Try refining your keywords or searching by administrative officer type.</p>
+                            <h3 style="color: #0f172a; font-size: 1.3rem; font-weight: 700; margin-bottom: 0.5rem;">No Gazette Notifications Found</h3>
+                            <p style="font-size: 0.92rem; max-width: 450px; margin: 0 auto; color: #334155; line-height: 1.6;">We couldn't find any official gazette documents matching <strong style="color: #be185d;">"${escapeHtml(searchQuery)}"</strong>. Try refining your keywords or searching by administrative officer type.</p>
                         </div>
                     `;
                     dynamicContent.classList.remove("fade-out-anim");
@@ -709,7 +709,7 @@
                     const header = `
                         <div class="section-header" style="margin-top: 3.5rem; width: 100%;">
                             <span class="section-header__line"></span>
-                            <span class="section-header__title" style="font-size: 1.25rem; font-weight: 700; color: var(--text-white); background: rgba(10, 15, 26, 0.7); padding: 0.6rem 1.6rem; border-radius: 50px; border: 1px solid var(--glass-border); box-shadow: 0 4px 15px rgba(0,0,0,0.15);">${groupName}</span>
+                            <span class="section-header__title" style="font-size: 1.15rem; font-weight: 700; color: #0f172a; background: rgba(255, 255, 255, 0.9); padding: 0.6rem 1.6rem; border-radius: 50px; border: 1px solid rgba(219, 39, 119, 0.25); box-shadow: 0 6px 18px rgba(236, 72, 153, 0.1);">${groupName}</span>
                             <span class="section-header__line" style="background: linear-gradient(to left, var(--glass-border), transparent);"></span>
                         </div>
                     `;
@@ -753,7 +753,7 @@
                                     <span style="color: var(--text-white); font-weight: 500; font-size: 0.88rem;">${highlightedBadge}</span>
                                 </td>
                                 <td>
-                                    <span class="table-badge" style="color: ${tagColor}; border: 1px solid ${tagColor}33; background: ${searchQuery && doc.tag.toLowerCase().includes(searchQuery) ? 'rgba(16, 185, 129, 0.12)' : 'rgba(255, 255, 255, 0.04)'};">${highlightedTag}</span>
+                                    <span class="table-badge" style="color: ${tagColor}; border: 1px solid ${tagColor}40; background: ${searchQuery && doc.tag.toLowerCase().includes(searchQuery) ? 'rgba(219, 39, 119, 0.16)' : tagColor + '14'};">${highlightedTag}</span>
                                 </td>
                                 <td style="text-align: center;">
                                     <a href="./${doc.filename}" target="_blank" class="btn-table-action">
@@ -818,7 +818,7 @@
             if (!search) return text;
             const escapedSearch = search.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
             const regex = new RegExp(`(${escapedSearch})`, 'gi');
-            return text.replace(regex, '<mark style="background: rgba(16, 185, 129, 0.35); color: #fff; padding: 0.1rem 0.2rem; border-radius: 4px;">$1</mark>');
+            return text.replace(regex, '<mark style="background: rgba(236, 72, 153, 0.22); color: #9d174d; font-weight: 700; padding: 0.1rem 0.25rem; border-radius: 4px;">$1</mark>');
         }
 
         // Observer setup for newly injected elements
@@ -851,7 +851,7 @@
             const ctx = canvas.getContext('2d');
             let w, h, particles = [];
             const PARTICLE_COUNT = 40;
-            const COLORS = ['rgba(16,185,129,', 'rgba(6,182,212,', 'rgba(245,158,11,', 'rgba(59,130,246,'];
+            const COLORS = ['rgba(236,72,153,', 'rgba(56,189,248,', 'rgba(244,114,182,', 'rgba(59,130,246,'];
 
             function resize() {
                 w = canvas.width = window.innerWidth;

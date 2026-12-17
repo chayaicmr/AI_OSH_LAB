@@ -263,10 +263,38 @@
             gap: 4px;
         }
 
+        .message.bot a {
+            color: #1d4ed8;
+            font-weight: 600;
+            text-decoration: underline;
+        }
+
+        .message.bot code {
+            background: rgba(219, 39, 119, 0.1);
+            color: #9d174d;
+            padding: 0.1rem 0.35rem;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        .message.bot pre {
+            background: #1e293b;
+            color: #f8fafc;
+            padding: 0.85rem 1rem;
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+
+        .message.bot pre code {
+            background: transparent;
+            color: inherit;
+            padding: 0;
+        }
+
         .loading-dots span {
             width: 6px;
             height: 6px;
-            background: var(--primary-cyan);
+            background: linear-gradient(135deg, #db2777, #2563eb);
             border-radius: 50%;
             animation: bounce 1.4s infinite ease-in-out both;
         }

@@ -1,6 +1,6 @@
 :root {
-    --glass-bg: rgba(255, 255, 255, 0.76);
-    --glass-border: rgba(236, 72, 153, 0.22);
+    --glass-bg: rgba(255, 255, 255, 0.8);
+    --glass-border: rgba(219, 39, 119, 0.18);
     --accent-green: #0284c7;
     --accent-cyan: #db2777;
     --accent-amber: #7c3aed;
@@ -12,7 +12,7 @@
 body {
     margin: 0;
     font-family: 'Outfit', sans-serif;
-    background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 18%, #f3e8ff 42%, #dbeafe 72%, #bae6fd 100%);
+    background: linear-gradient(135deg, #fdf2f7 0%, #f9e8f3 24%, #f4effd 50%, #edf4ff 76%, #e3f2fd 100%);
     background-attachment: fixed;
     color: var(--text-primary);
     overflow-x: hidden;
