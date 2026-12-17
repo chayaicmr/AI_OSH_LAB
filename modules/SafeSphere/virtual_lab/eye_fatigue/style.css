@@ -1,16 +1,16 @@
 :root {
-    --bg-color: #070918;
+    --bg-color: #9d174d;
     --text-primary: #ffffff;
-    --text-secondary: #cbd5e1;
+    --text-secondary: #f1f5f9;
     --accent-color: #f472b6;
     --accent-blue: #38bdf8;
-    --accent-glow: rgba(236, 72, 153, 0.35);
+    --accent-glow: rgba(244, 114, 182, 0.45);
     --ok-color: #10b981;
     --warn-color: #facc15;
     --danger-color: #ff2e63;
     --danger-glow: rgba(255, 46, 99, 0.5);
-    --glass-bg: rgba(16, 20, 44, 0.72);
-    --glass-border: rgba(244, 114, 182, 0.22);
+    --glass-bg: rgba(15, 23, 42, 0.52);
+    --glass-border: rgba(255, 255, 255, 0.24);
     --font-main: 'Outfit', sans-serif;
 }
 
@@ -21,10 +21,8 @@
 }
 
 body {
-    background-color: var(--bg-color);
-    background-image:
-        radial-gradient(circle at 12% 18%, rgba(236, 72, 153, 0.16) 0%, transparent 45%),
-        radial-gradient(circle at 88% 82%, rgba(56, 189, 248, 0.16) 0%, transparent 45%);
+    background: linear-gradient(135deg, #be185d 0%, #86198f 32%, #4338ca 68%, #0284c7 100%);
+    background-attachment: fixed;
     color: var(--text-primary);
     font-family: var(--font-main);
     min-height: 100vh;

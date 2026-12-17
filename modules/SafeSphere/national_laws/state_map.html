@@ -21,7 +21,7 @@
             font-size: clamp(1.8rem, 4.2vw, 2.8rem);
             font-weight: 800;
             margin-bottom: 0.4rem;
-            background: linear-gradient(135deg, #f472b6, #38bdf8);
+            background: linear-gradient(135deg, #be185d, #7c3aed, #2563eb);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
@@ -111,9 +111,9 @@
         }
 
         .zoom-btn {
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            color: #e2e8f0;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(236, 72, 153, 0.25);
+            color: #0f172a;
             border-radius: 8px;
             padding: 0.35rem 0.65rem;
             font-size: 0.82rem;
@@ -123,15 +123,16 @@
         }
 
         .zoom-btn:hover {
-            border-color: #f472b6;
-            color: #f472b6;
+            border-color: #db2777;
+            color: #db2777;
+            background: #ffffff;
         }
 
         .svg-viewport {
             position: relative;
             width: 100%;
-            background: radial-gradient(circle at 50% 45%, rgba(236, 72, 153, 0.08), rgba(7, 9, 24, 0.78));
-            border: 1px solid rgba(244, 114, 182, 0.14);
+            background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.82), rgba(224, 242, 254, 0.72));
+            border: 1px solid rgba(56, 189, 248, 0.25);
             border-radius: 18px;
             overflow: hidden;
         }
@@ -146,7 +147,7 @@
         }
 
         .state-path {
-            stroke: rgba(255, 255, 255, 0.32);
+            stroke: rgba(15, 23, 42, 0.28);
             stroke-width: 0.85;
             stroke-linejoin: round;
             cursor: pointer;
@@ -154,47 +155,47 @@
         }
 
         .state-path.status-available {
-            fill: rgba(236, 72, 153, 0.72);
-            stroke: rgba(249, 168, 212, 0.92);
+            fill: rgba(236, 72, 153, 0.78);
+            stroke: #9d174d;
             stroke-width: 1.25;
         }
 
         .state-path.status-available:hover,
         .state-path.status-available.selected {
-            fill: #f472b6;
+            fill: #db2777;
             stroke: #ffffff;
             stroke-width: 1.8;
-            filter: drop-shadow(0 0 12px rgba(236, 72, 153, 0.8));
+            filter: drop-shadow(0 0 10px rgba(219, 39, 119, 0.55));
         }
 
         .state-path.status-ut {
-            fill: rgba(56, 189, 248, 0.38);
-            stroke: rgba(125, 211, 252, 0.72);
+            fill: rgba(56, 189, 248, 0.62);
+            stroke: #0369a1;
         }
 
         .state-path.status-ut:hover,
         .state-path.status-ut.selected {
-            fill: rgba(56, 189, 248, 0.72);
-            stroke: #e0f2fe;
+            fill: #0284c7;
+            stroke: #ffffff;
             stroke-width: 1.6;
         }
 
         .state-path.status-pending {
-            fill: rgba(51, 65, 85, 0.55);
-            stroke: rgba(148, 163, 184, 0.4);
+            fill: rgba(226, 232, 240, 0.88);
+            stroke: rgba(100, 116, 139, 0.45);
         }
 
         .state-path.status-pending:hover,
         .state-path.status-pending.selected {
-            fill: rgba(59, 130, 246, 0.42);
-            stroke: #38bdf8;
+            fill: rgba(147, 197, 253, 0.78);
+            stroke: #2563eb;
             stroke-width: 1.5;
         }
 
         .ut-marker {
             cursor: pointer;
-            fill: #38bdf8;
-            stroke: #0f172a;
+            fill: #0284c7;
+            stroke: #ffffff;
             stroke-width: 1.2;
             transition: transform 0.15s ease;
         }
@@ -203,12 +204,12 @@
             font-family: 'Outfit', sans-serif;
             font-size: 9.5px;
             font-weight: 700;
-            fill: #ffffff;
+            fill: #0f172a;
             text-anchor: middle;
             dominant-baseline: central;
             pointer-events: none;
             paint-order: stroke;
-            stroke: rgba(5, 10, 18, 0.85);
+            stroke: rgba(255, 255, 255, 0.92);
             stroke-width: 3px;
         }
 
@@ -216,13 +217,13 @@
             position: fixed;
             z-index: 9999;
             pointer-events: none;
-            background: rgba(10, 14, 34, 0.95);
-            border: 1px solid rgba(244, 114, 182, 0.55);
-            color: #f8fafc;
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid rgba(236, 72, 153, 0.45);
+            color: #0f172a;
             padding: 0.45rem 0.8rem;
             border-radius: 10px;
             font-size: 0.8rem;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
             opacity: 0;
             transition: opacity 0.12s ease;
             transform: translate(12px, 12px);
@@ -261,9 +262,9 @@
             margin-bottom: 0.65rem;
         }
 
-        .badge-available { background: rgba(236, 72, 153, 0.16); color: #f472b6; border: 1px solid rgba(244, 114, 182, 0.45); }
-        .badge-ut { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.45); }
-        .badge-pending { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+        .badge-available { background: rgba(236, 72, 153, 0.14); color: #be185d; border: 1px solid rgba(236, 72, 153, 0.35); }
+        .badge-ut { background: rgba(14, 165, 233, 0.14); color: #0369a1; border: 1px solid rgba(14, 165, 233, 0.35); }
+        .badge-pending { background: rgba(148, 163, 184, 0.18); color: #475569; border: 1px solid rgba(148, 163, 184, 0.35); }
 
         .detail-title {
             font-size: 1.45rem;
@@ -309,23 +310,23 @@
         }
 
         .action-btn-secondary {
-            background: rgba(255, 255, 255, 0.05);
-            color: #e2e8f0;
-            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.85);
+            color: #1e293b;
+            border: 1px solid rgba(59, 130, 246, 0.25);
         }
 
         .action-btn-secondary:hover {
-            border-color: #22d3ee;
-            color: #22d3ee;
+            border-color: #2563eb;
+            color: #2563eb;
         }
 
         .search-box {
             width: 100%;
-            background: rgba(0, 0, 0, 0.32);
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(236, 72, 153, 0.25);
             border-radius: 12px;
             padding: 0.72rem 1rem;
-            color: #f8fafc;
+            color: #0f172a;
             font-family: inherit;
             font-size: 0.9rem;
             outline: none;
@@ -333,8 +334,8 @@
         }
 
         .search-box:focus {
-            border-color: #f472b6;
-            box-shadow: 0 0 12px rgba(236, 72, 153, 0.2);
+            border-color: #db2777;
+            box-shadow: 0 0 12px rgba(236, 72, 153, 0.18);
         }
 
         .filter-row {
@@ -345,9 +346,9 @@
         }
 
         .filter-chip {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: #cbd5e1;
+            background: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            color: #334155;
             border-radius: 999px;
             padding: 0.3rem 0.7rem;
             font-size: 0.75rem;
@@ -357,9 +358,9 @@
         }
 
         .filter-chip.active {
-            background: rgba(236, 72, 153, 0.18);
-            border-color: #f472b6;
-            color: #f472b6;
+            background: rgba(236, 72, 153, 0.14);
+            border-color: #db2777;
+            color: #be185d;
         }
 
         .state-list {
@@ -378,20 +379,21 @@
             gap: 0.5rem;
             padding: 0.6rem 0.8rem;
             border-radius: 10px;
-            background: rgba(255, 255, 255, 0.03);
-            border: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.68);
+            border: 1px solid rgba(236, 72, 153, 0.12);
             cursor: pointer;
             transition: 0.18s ease;
             text-align: left;
-            color: #f1f5f9;
+            color: #0f172a;
+            font-weight: 500;
             font-family: inherit;
             font-size: 0.86rem;
         }
 
         .state-row:hover,
         .state-row.selected {
-            background: rgba(236, 72, 153, 0.12);
-            border-color: rgba(244, 114, 182, 0.45);
+            background: rgba(253, 242, 248, 0.96);
+            border-color: rgba(219, 39, 119, 0.45);
         }
 
         .row-tag {
@@ -653,7 +655,7 @@
                         <h2 class="detail-title">${name}</h2>
                         <p class="detail-desc">
                             <strong>${info.title}</strong><br>${info.note}
-                            ${openedPdf ? '<br><span style="color:#f472b6; font-weight:600;">Opening PDF in a new tab...</span>' : ''}
+                            ${openedPdf ? '<br><span style="color:#db2777; font-weight:600;">Opening PDF in a new tab...</span>' : ''}
                         </p>
                         <div class="detail-actions">
                             <a href="${encodeURI(info.pdf)}" target="_blank" rel="noopener" class="action-btn action-btn-primary">
@@ -711,10 +713,10 @@
                 const status = getJurisdictionStatus(name);
                 const hint =
                     status === 'available'
-                        ? '<span style="color:#f472b6;">Click to open State Rules PDF</span>'
+                        ? '<span style="color:#db2777; font-weight:600;">Click to open State Rules PDF</span>'
                         : status === 'ut'
-                            ? '<span style="color:#38bdf8;">Union Territory &mdash; Click for Central Rules</span>'
-                            : '<span style="color:#94a3b8;">State Rules pending upload</span>';
+                            ? '<span style="color:#0284c7; font-weight:600;">Union Territory &mdash; Click for Central Rules</span>'
+                            : '<span style="color:#64748b;">State Rules pending upload</span>';
                 tooltip.innerHTML = `<strong>${name}</strong><br>${hint}`;
                 tooltip.style.left = `${e.clientX}px`;
                 tooltip.style.top = `${e.clientY}px`;

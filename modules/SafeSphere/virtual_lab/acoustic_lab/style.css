@@ -1,11 +1,11 @@
 :root {
-    --glass-bg: rgba(18, 22, 48, 0.45);
-    --glass-border: rgba(244, 114, 182, 0.22);
+    --glass-bg: rgba(15, 23, 42, 0.45);
+    --glass-border: rgba(255, 255, 255, 0.24);
     --accent-primary: #38bdf8; /* Sky Blue */
     --accent-secondary: #f472b6; /* Pink */
     --accent-danger: #f43f5e; /* Rose */
     --text-primary: #fdf2f8;
-    --text-secondary: #cbd5e1;
+    --text-secondary: #e2e8f0;
     --font-main: 'Outfit', sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
 }
@@ -13,10 +13,8 @@
 body {
     margin: 0;
     font-family: var(--font-main);
-    background: #070918;
-    background-image:
-        radial-gradient(circle at 12% 18%, rgba(236, 72, 153, 0.16) 0%, transparent 45%),
-        radial-gradient(circle at 88% 82%, rgba(56, 189, 248, 0.16) 0%, transparent 45%);
+    background: linear-gradient(135deg, #be185d 0%, #86198f 32%, #4338ca 68%, #0284c7 100%);
+    background-attachment: fixed;
     color: var(--text-primary);
     overflow-x: hidden;
     min-height: 100vh;

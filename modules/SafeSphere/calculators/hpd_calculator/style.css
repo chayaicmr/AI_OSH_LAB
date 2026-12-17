@@ -1,16 +1,16 @@
 :root {
-    --bg-deep: #070918;
-    --bg-card: rgba(16, 20, 44, 0.85);
-    --glass-border: rgba(244, 114, 182, 0.2);
+    --bg-deep: #9d174d;
+    --bg-card: rgba(15, 23, 42, 0.52);
+    --glass-border: rgba(255, 255, 255, 0.24);
     
     --accent-emerald: #38bdf8;
     --accent-cyber: #f472b6;
     --accent-gold: #c084fc;
     --accent-ruby: #ec4899;
-    --accent-dim: rgba(236, 72, 153, 0.16);
+    --accent-dim: rgba(244, 114, 182, 0.22);
     
     --text-main: hsl(0, 0%, 98%);
-    --text-dim: #cbd5e1;
+    --text-dim: #e2e8f0;
     
     --curr-theme: var(--accent-cyber);
     --transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
@@ -19,7 +19,8 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { 
     font-family: 'Outfit', sans-serif; 
-    background: var(--bg-deep); 
+    background: linear-gradient(135deg, #be185d 0%, #86198f 32%, #4338ca 68%, #0284c7 100%);
+    background-attachment: fixed;
     color: var(--text-main); 
     line-height: 1.5;
     overflow-x: hidden;
@@ -28,8 +29,8 @@ body {
 .bg-aurora {
     position: fixed; inset: 0; z-index: -1;
     background:
-        radial-gradient(circle at 15% 15%, rgba(236, 72, 153, 0.15) 0%, transparent 45%),
-        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.15) 0%, transparent 45%);
+        radial-gradient(circle at 15% 15%, rgba(244, 114, 182, 0.22) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.22) 0%, transparent 45%);
 }
 #particles-canvas { position: fixed; inset: 0; z-index: 0; opacity: 0.25; pointer-events: none; }
 

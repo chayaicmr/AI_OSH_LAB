@@ -1,15 +1,15 @@
 :root {
-    --bg-dark: #070918;
-    --glass-bg: rgba(18, 22, 48, 0.45);
-    --glass-border: rgba(244, 114, 182, 0.2);
+    --bg-dark: #9d174d;
+    --glass-bg: rgba(15, 23, 42, 0.45);
+    --glass-border: rgba(255, 255, 255, 0.24);
     --text-main: #ffffff;
-    --text-muted: #cbd5e1;
+    --text-muted: #e2e8f0;
     --neon-cyan: #38bdf8;
     --neon-magenta: #f472b6;
     --neon-green: #00ff9d;
     --neon-yellow: #ffd700;
     --danger: #ff4444;
-    --card-hover: rgba(244, 114, 182, 0.1);
+    --card-hover: rgba(255, 255, 255, 0.14);
 }
 
 * {
@@ -20,13 +20,11 @@
 }
 
 body {
-    background-color: var(--bg-dark);
+    background: linear-gradient(135deg, #be185d 0%, #86198f 32%, #4338ca 68%, #0284c7 100%);
+    background-attachment: fixed;
     color: var(--text-main);
     min-height: 100vh;
     overflow-x: hidden;
-    background-image:
-        radial-gradient(circle at 12% 20%, rgba(56, 189, 248, 0.14) 0%, transparent 40%),
-        radial-gradient(circle at 88% 80%, rgba(236, 72, 153, 0.14) 0%, transparent 40%);
 }
 
 /* Typography */

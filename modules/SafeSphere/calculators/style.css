@@ -1,18 +1,19 @@
 :root {
-    --glass-bg: rgba(18, 22, 48, 0.45);
-    --glass-border: rgba(244, 114, 182, 0.22);
-    --accent-green: #38bdf8;
-    --accent-cyan: #f472b6;
-    --accent-amber: #c084fc;
-    --accent-rose: #ec4899;
-    --text-primary: #fdf2f8;
-    --text-secondary: #cbd5e1;
+    --glass-bg: rgba(255, 255, 255, 0.76);
+    --glass-border: rgba(236, 72, 153, 0.22);
+    --accent-green: #0284c7;
+    --accent-cyan: #db2777;
+    --accent-amber: #7c3aed;
+    --accent-rose: #e11d48;
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
 }
 
 body {
     margin: 0;
     font-family: 'Outfit', sans-serif;
-    background: #070918;
+    background: linear-gradient(135deg, #fce7f3 0%, #fbcfe8 18%, #f3e8ff 42%, #dbeafe 72%, #bae6fd 100%);
+    background-attachment: fixed;
     color: var(--text-primary);
     overflow-x: hidden;
     min-height: 100vh;
@@ -26,8 +27,8 @@ body {
     width: 100%;
     height: 100%;
     z-index: -1;
-    background: radial-gradient(circle at 15% 15%, rgba(236, 72, 153, 0.16) 0%, transparent 45%),
-                radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.16) 0%, transparent 45%);
+    background: radial-gradient(circle at 15% 15%, rgba(244, 114, 182, 0.28) 0%, transparent 45%),
+                radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.28) 0%, transparent 45%);
     overflow: hidden;
 }
 
@@ -59,21 +60,22 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    color: #38bdf8;
+    color: #2563eb;
     text-decoration: none;
     font-size: 0.95rem;
+    font-weight: 600;
     margin-bottom: 24px;
     transition: all 0.3s ease;
     padding: 8px 16px;
-    background: rgba(56, 189, 248, 0.08);
+    background: rgba(255, 255, 255, 0.8);
     border-radius: 20px;
-    border: 1px solid rgba(56, 189, 248, 0.28);
+    border: 1px solid rgba(37, 99, 235, 0.25);
 }
 
 .back-link:hover {
-    background: rgba(236, 72, 153, 0.14);
-    border-color: rgba(244, 114, 182, 0.45);
-    color: #f472b6;
+    background: #ffffff;
+    border-color: rgba(219, 39, 119, 0.45);
+    color: #db2777;
     transform: translateX(-4px);
 }
 
@@ -81,7 +83,7 @@ body {
     font-size: 3.5rem;
     font-weight: 800;
     margin: 0;
-    background: linear-gradient(135deg, #f472b6 0%, #c084fc 50%, #38bdf8 100%);
+    background: linear-gradient(135deg, #be185d 0%, #7c3aed 50%, #2563eb 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     letter-spacing: -0.02em;
@@ -132,8 +134,9 @@ body {
 
 .calc-card:hover {
     transform: translateY(-8px);
-    border-color: rgba(255, 255, 255, 0.2);
-    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+    background: rgba(255, 255, 255, 0.95);
+    border-color: rgba(219, 39, 119, 0.4);
+    box-shadow: 0 20px 44px rgba(236, 72, 153, 0.14), 0 10px 24px rgba(37, 99, 235, 0.1);
 }
 
 .calc-card:hover::before {
@@ -148,8 +151,8 @@ body {
     align-items: center;
     justify-content: center;
     margin-bottom: 24px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(253, 242, 248, 0.9);
+    border: 1px solid rgba(236, 72, 153, 0.22);
 }
 
 .calc-icon svg {
@@ -161,7 +164,7 @@ body {
     font-size: 1.5rem;
     font-weight: 700;
     margin: 0 0 12px;
-    color: #fff;
+    color: #0f172a;
 }
 
 .card-desc {
@@ -177,7 +180,7 @@ body {
     align-items: center;
     justify-content: space-between;
     padding-top: 20px;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    border-top: 1px solid rgba(236, 72, 153, 0.12);
 }
 
 .calc-tag {
@@ -188,14 +191,15 @@ body {
     text-transform: uppercase;
 }
 
-.tag-active { background: rgba(236, 72, 153, 0.16); color: #f472b6; border: 1px solid rgba(244, 114, 182, 0.3); }
-.tag-soon { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+.tag-active { background: rgba(236, 72, 153, 0.12); color: #be185d; border: 1px solid rgba(236, 72, 153, 0.28); }
+.tag-soon { background: rgba(14, 165, 233, 0.12); color: #0369a1; border: 1px solid rgba(14, 165, 233, 0.28); }
 
 .launch-btn {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(236, 72, 153, 0.08);
+    color: #db2777;
     display: flex;
     align-items: center;
     justify-content: center;
