@@ -15,6 +15,8 @@ function initBhashini() {
     const menu = document.getElementById('bhashini-menu');
     const langOptions = document.querySelectorAll('.lang-option');
 
+    if (!trigger || !menu) return;
+
     // Toggle Menu
     trigger.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -52,7 +54,7 @@ function initBhashini() {
     });
 }
 
-function triggerNativeTranslation(langCode) {
+function triggerNativeTranslation(langCode, attempt = 0) {
     try {
         console.log(`Bhashini Bridge: Triggering translation for code [${langCode}]`);
         
@@ -61,8 +63,12 @@ function triggerNativeTranslation(langCode) {
                              (window.selectLanguage || window.bhashiniTranslationPlugin);
 
         if (!bhashiniReady) {
+            if (attempt >= 10) {
+                console.warn('Bhashini Bridge: Translation plugin unavailable after 10 retries.');
+                return;
+            }
             console.warn('Bhashini Bridge: Script or Container not fully ready. Retrying in 500ms...');
-            setTimeout(() => triggerNativeTranslation(langCode), 500);
+            setTimeout(() => triggerNativeTranslation(langCode, attempt + 1), 500);
             return;
         }
 

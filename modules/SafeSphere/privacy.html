@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy — SafeSphere</title>
+    <link rel="stylesheet" href="main.css">
+    <style>
+        .policy-card {
+            max-width: 860px;
+            margin: 0 auto;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 2.5rem;
+        }
+
+        .policy-card h1 {
+            font-size: 2rem;
+            margin-bottom: 0.75rem;
+            background: linear-gradient(135deg, var(--primary-green), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .policy-card h2 {
+            font-size: 1.15rem;
+            color: var(--primary-green);
+            margin: 1.5rem 0 0.5rem;
+        }
+
+        .policy-card p {
+            color: var(--text-dim);
+            line-height: 1.7;
+            margin-bottom: 0.75rem;
+        }
+
+        .back-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--accent-cyan);
+            text-decoration: none;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-aurora">
+        <div class="aurora-orb aurora-orb--green"></div>
+        <div class="aurora-orb aurora-orb--cyan"></div>
+    </div>
+
+    <div class="app-container">
+        <div class="policy-card">
+            <a href="index.html" class="back-btn">&larr; Back to SafeSphere Home</a>
+            <h1>Privacy Policy</h1>
+            <p>SafeSphere is an open-source educational platform for Occupational Safety, Health, Environment (OSHE), and Sustainability training.</p>
+
+            <h2>1. Local Client-Side Processing</h2>
+            <p>All OSH calculators, biomechanical simulations, and camera-based computer vision tools (such as AI Ergo Analysis and Eye Fatigue Guard) execute locally in your browser. Camera frames, uploaded images/videos, and ergonomic inputs are not transmitted to or stored on SafeSphere servers.</p>
+
+            <h2>2. Browser Storage</h2>
+            <p>Interactive modules may store simple UI preferences (such as hiding instruction dialogs) locally in your browser's <code>localStorage</code>. You can clear this anytime via your browser settings.</p>
+
+            <h2>3. Third-Party Services</h2>
+            <p>Optional external resources (such as Google Fonts, CDN-hosted MediaPipe pose assets, and the Bhashini translation utility) may be requested directly from their respective providers when you use those features online.</p>
+
+            <h2>4. Contact</h2>
+            <p>For questions regarding SafeSphere privacy practices, contact <a href="mailto:arka.doctor@gmail.com" class="contact-link">arka.doctor@gmail.com</a>.</p>
+        </div>
+    </div>
+</body>
+
+</html>

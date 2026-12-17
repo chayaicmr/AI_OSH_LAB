@@ -41,7 +41,7 @@
                 <span class="bhashini-menu__source">Powered by Bhashini</span>
             </div>
             <div class="bhashini-menu__grid">
-                <button class="lang-option" data-lang="en">English</button>
+                <button class="lang-option active" data-lang="en">English</button>
                 <button class="lang-option" data-lang="hi">हिन्दी (Hindi)</button>
                 <button class="lang-option" data-lang="bn">বাংলা (Bengali)</button>
                 <button class="lang-option" data-lang="te">తెలుగు (Telugu)</button>
@@ -182,7 +182,7 @@
             <a href="https://arka1985.github.io/First-Aid-Industry/" target="_blank" rel="noopener noreferrer" class="module-card fade-up" id="module-first-aid">
                 <div class="module-card__icon-wrap icon-rose">
                     <svg viewBox="0 0 24 24">
-                        <path d="M19,3H5C3.89,3 3,3.89 3,5V19C3,20.11 3.89,21 5,21H19C20.11,21 21,20.11 21,19V5C21,3.89 20.11,3H19,3M18,13H13V18H11V13H6V11H11V6H13V11H18V13Z" />
+                        <path d="M19,3H5C3.89,3 3,3.89 3,5V19C3,20.11 3.89,21 5,21H19C20.11,21 21,20.11 21,19V5C21,3.89 20.11,3 19,3M18,13H13V18H11V13H6V11H11V6H13V11H18V13Z" />
                     </svg>
                 </div>
                 <div class="module-card__title">First Aid Guideline</div>
@@ -252,7 +252,7 @@
             </a>
 
             <!-- Module 6 — International Rules & Regulations -->
-            <a href="international_rules/index.html" class="module-card fade-up" id="module-international-rules">
+            <div class="module-card module-card--coming-soon fade-up" id="module-international-rules">
                 <div class="module-card__icon-wrap icon-blue">
                     <svg viewBox="0 0 24 24">
                         <path
@@ -268,17 +268,7 @@
                     </svg>
                     Coming Soon
                 </span>
-                <div class="module-card__arrow">
-                    <svg viewBox="0 0 24 24">
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                        <polyline points="12 5 19 12 12 19"></polyline>
-                    </svg>
-                </div>
-            </a>
-                        <polyline points="12 5 19 12 12 19"></polyline>
-                    </svg>
-                </div>
-            </a>
+            </div>
 
 
         </main>
@@ -463,20 +453,22 @@
         })();
 
         // ---------- Intersection Observer for fade-up ----------
-        const observerOptions = { threshold: 0.1, rootMargin: '0px 0px -40px 0px' };
-        const fadeObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.style.animationPlayState = 'running';
-                    fadeObserver.unobserve(entry.target);
-                }
-            });
-        }, observerOptions);
+        const observerOptions = { threshold: 0.01, rootMargin: '0px 0px 40px 0px' };
+        if ('IntersectionObserver' in window) {
+            const fadeObserver = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.animationPlayState = 'running';
+                        fadeObserver.unobserve(entry.target);
+                    }
+                });
+            }, observerOptions);
 
-        document.querySelectorAll('.fade-up').forEach(el => {
-            el.style.animationPlayState = 'paused';
-            fadeObserver.observe(el);
-        });
+            document.querySelectorAll('.fade-up').forEach(el => {
+                el.style.animationPlayState = 'paused';
+                fadeObserver.observe(el);
+            });
+        }
 
         // ---------- Module count auto-update ----------
         const allModules = document.querySelectorAll('.module-card:not(.module-card--coming-soon)');

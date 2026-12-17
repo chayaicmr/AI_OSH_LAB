@@ -141,7 +141,7 @@ body {
 }
 
 /* ---------- SafeSphere Bhashini Widget (Top Right) ---------- */
-@import url('bhashini.css');
+/* Loaded via <link rel="stylesheet" href="bhashini.css"> and top @import */
 
 /* ---------- Header ---------- */
 .site-header {
@@ -643,8 +643,8 @@ body {
 
 /* ---------- Pulse AI Animation ---------- */
 .pulse-ai {
-    display: inline-block;
-    white-space: nowrap;
+    display: inline;
+    white-space: normal;
     animation: pulseGlow 2.5s infinite ease-in-out;
     background: linear-gradient(135deg, var(--primary-green), var(--accent-cyan));
     -webkit-background-clip: text;
