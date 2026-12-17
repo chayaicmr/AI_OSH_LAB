@@ -5,19 +5,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Eye Fatigue Guard | Premium AI Monitor</title>
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <!-- CSS -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../main.css">
     <link rel="stylesheet" href="../../bhashini.css">
     <link rel="stylesheet" href="../style.css">
     <link rel="stylesheet" href="style.css">
     <!-- MediaPipe FaceMesh -->
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js"
-        crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"
         crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
@@ -76,41 +71,154 @@
                 Back to Virtual Lab Hub
             </a>
             <h1 class="lab-title">Eye Fatigue <span class="accent">Guard</span></h1>
-            <p class="lab-subtitle">AI-Powered Drowsiness Detection Monitoring</p>
+            <p class="lab-subtitle">Adaptive Low-Light AI Drowsiness &amp; PERCLOS Monitor</p>
         </header>
 
         <div class="monitor-grid">
+            <!-- Video Feed Stage -->
             <div class="video-card glass-panel" id="video-container">
                 <div class="video-wrapper">
-                    <video class="input_video" playsinline width="640" height="480"></video>
-                    <canvas class="output_canvas" width="640" height="480"></canvas>
-                    <div class="status-indicator" id="status-indicator">
-                        <span class="dot"></span> <span id="status-text">Ready to Start</span>
+                    <video class="input_video" playsinline muted></video>
+                    <canvas class="output_canvas"></canvas>
+
+                    <div class="status-bar">
+                        <div class="status-indicator" id="status-indicator">
+                            <span class="dot"></span>
+                            <span id="status-text">Ready to Start</span>
+                        </div>
+                        <div class="status-pills">
+                            <div class="session-pill hidden" id="session-timer">00:00</div>
+                            <div class="light-pill hidden" id="lowlight-pill">Low-Light Boost</div>
+                        </div>
+                    </div>
+
+                    <!-- Idle / Launch Overlay -->
+                    <div class="idle-overlay" id="camera-idle-overlay">
+                        <div class="idle-scan-ring">
+                            <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </div>
+                        <h3>Real-Time Ocular Fatigue Guard</h3>
+                        <p>Processes video 100% locally in your browser with automatic low-light enhancement and personal baseline calibration.</p>
+                        <div class="idle-steps">
+                            <span>1. Allow Camera</span>
+                            <span>2. Look Open (1.5s)</span>
+                            <span>3. Live PERCLOS &amp; Alert</span>
+                        </div>
+                        <button type="button" class="idle-launch-btn" id="overlay-start-btn">
+                            Launch Camera Monitor
+                        </button>
+                    </div>
+
+                    <!-- Drowsiness Alert Banner -->
+                    <div class="drowsy-banner hidden" id="drowsy-banner">
+                        DROWSINESS ALERT &mdash; OPEN EYES TO SILENCE
+                    </div>
+
+                    <!-- Calibration Banner -->
+                    <div class="calibration-banner hidden" id="calibration-banner">
+                        Keep eyes open &mdash; calibrating personal baseline...
                     </div>
                 </div>
             </div>
 
+            <!-- Analytics & Controls Sidebar -->
             <div class="stats-card glass-panel">
-                <h2>Real-time Analytics</h2>
-
-                <div class="stat-item">
-                    <span class="label">Blink Rate</span>
-                    <span class="value" id="blink-rate">--</span>
-                    <span class="unit">bpm</span>
+                <div class="stats-header">
+                    <h2>Live Telemetry</h2>
+                    <span class="privacy-chip">Local AI</span>
                 </div>
 
-                <div class="stat-item">
-                    <span class="label">Eye State</span>
-                    <span class="value state-normal" id="eye-state">Open</span>
+                <!-- 2x2 KPI Tiles -->
+                <div class="metrics-grid">
+                    <div class="metric-tile" id="eye-state-tile">
+                        <span class="tile-label">Eye State</span>
+                        <span class="value state-normal" id="eye-state">Open</span>
+                    </div>
+
+                    <div class="metric-tile">
+                        <span class="tile-label">Blink Rate</span>
+                        <div class="value-wrap">
+                            <span class="value" id="blink-rate">--</span>
+                            <span class="unit">bpm</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-tile">
+                        <span class="tile-label">Closed Time</span>
+                        <div class="value-wrap">
+                            <span class="value" id="closed-time">0.0</span>
+                            <span class="unit">s</span>
+                        </div>
+                    </div>
+
+                    <div class="metric-tile">
+                        <span class="tile-label">PERCLOS (60s)</span>
+                        <div class="value-wrap">
+                            <span class="value" id="perclos-val">0</span>
+                            <span class="unit">%</span>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="stat-item">
-                    <span class="label">Time Closed</span>
-                    <span class="value" id="closed-time">0.0</span>
-                    <span class="unit">s</span>
+                <!-- Live EAR Openness Meter -->
+                <div class="ear-meter-card">
+                    <div class="ear-meter-head">
+                        <span>Eye Openness (EAR)</span>
+                        <span class="ear-numbers">
+                            <strong id="ear-val">--</strong>
+                            <span class="sep">/</span>
+                            <span>Base <strong id="baseline-val">--</strong></span>
+                        </span>
+                    </div>
+                    <div class="ear-track">
+                        <div class="ear-threshold-mark" id="ear-threshold-mark" style="left: 55%;" title="Closure Threshold"></div>
+                        <div class="ear-fill" id="ear-fill" style="width: 0%;"></div>
+                    </div>
+                    <div class="ear-meta">
+                        <span>Ambient Luma: <strong id="luma-val">--</strong></span>
+                        <span id="luma-badge" class="luma-badge">Standby</span>
+                    </div>
                 </div>
 
-                <button id="start-btn" class="glow-btn">Start Monitoring</button>
+                <!-- Controls -->
+                <div class="controls-panel">
+                    <div class="control-row">
+                        <span>Alert Delay</span>
+                        <select id="delay-select" class="ctrl-select">
+                            <option value="1000">1.0 s (Strict)</option>
+                            <option value="1500" selected>1.5 s (Balanced)</option>
+                            <option value="2000">2.0 s (Standard)</option>
+                        </select>
+                    </div>
+                    <div class="control-row">
+                        <span>Sensitivity</span>
+                        <select id="sensitivity-select" class="ctrl-select">
+                            <option value="low">Low</option>
+                            <option value="normal" selected>Normal</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                    <div class="control-toggles">
+                        <label class="switch-chip">
+                            <input type="checkbox" id="lowlight-toggle" checked>
+                            <span class="switch-slider"></span>
+                            <span>Low-Light Boost</span>
+                        </label>
+                        <label class="switch-chip">
+                            <input type="checkbox" id="mute-toggle">
+                            <span class="switch-slider"></span>
+                            <span>Mute Alarm</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="btn-row">
+                    <button id="start-btn" class="glow-btn">Start Monitoring</button>
+                    <button id="recalibrate-btn" class="secondary-btn hidden" type="button" title="Recalibrate open-eye baseline">Recalibrate</button>
+                </div>
             </div>
         </div>
     </main>
@@ -118,7 +226,7 @@
     <footer class="glass-panel">
         <p>Developed by:</p>
         <p class="dev-name">Dr. Arkaprabha Sau</p>
-        <p class="dev-creds">MBBS, MD (Gold Medalist), PhD (Computer Science & Engineering),<br>
+        <p class="dev-creds">MBBS, MD (Gold Medalist), PhD (Computer Science &amp; Engineering),<br>
             DPH, Dip. Geriatric Medicine, Certificate in Diabetes Management</p>
     </footer>
 
