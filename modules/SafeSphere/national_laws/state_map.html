@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>India State Rules Map — National Statutory Repository | SafeSphere</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="../main.css">
+    <link rel="stylesheet" href="../bhashini.css">
+    <style>
+        .map-header {
+            text-align: left;
+            margin-bottom: 1.75rem;
+        }
+
+        .map-title {
+            font-size: clamp(1.8rem, 4.2vw, 2.8rem);
+            font-weight: 800;
+            margin-bottom: 0.4rem;
+            background: linear-gradient(135deg, #10b981, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .back-nav {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-dim);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 1.1rem;
+            transition: var(--transition-smooth);
+            padding: 0.5rem 1rem;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 50px;
+        }
+
+        .back-nav:hover {
+            color: var(--text-white);
+            background: var(--glass-bg-hover);
+            transform: translateX(-4px);
+        }
+
+        .map-workspace {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            align-items: start;
+        }
+
+        @media (min-width: 1024px) {
+            .map-workspace {
+                grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr);
+            }
+        }
+
+        .map-card {
+            position: relative;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 1.25rem;
+            overflow: hidden;
+        }
+
+        .map-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .legend-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.9rem;
+            font-size: 0.78rem;
+            color: var(--text-dim);
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .legend-swatch {
+            width: 12px;
+            height: 12px;
+            border-radius: 4px;
+            display: inline-block;
+        }
+
+        .swatch-available { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.55); }
+        .swatch-ut { background: #f59e0b; opacity: 0.85; }
+        .swatch-pending { background: #334155; border: 1px solid #64748b; }
+
+        .zoom-controls {
+            display: inline-flex;
+            gap: 0.35rem;
+        }
+
+        .zoom-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #e2e8f0;
+            border-radius: 8px;
+            padding: 0.35rem 0.65rem;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .zoom-btn:hover {
+            border-color: #06b6d4;
+            color: #06b6d4;
+        }
+
+        .svg-viewport {
+            position: relative;
+            width: 100%;
+            background: radial-gradient(circle at 50% 45%, rgba(16, 185, 129, 0.06), rgba(6, 10, 18, 0.7));
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 18px;
+            overflow: hidden;
+        }
+
+        #india-svg {
+            width: 100%;
+            height: auto;
+            max-height: 74vh;
+            display: block;
+            transform-origin: center center;
+            transition: transform 0.25s ease;
+        }
+
+        .state-path {
+            stroke: rgba(255, 255, 255, 0.32);
+            stroke-width: 0.85;
+            stroke-linejoin: round;
+            cursor: pointer;
+            transition: fill 0.18s ease, stroke 0.18s ease, filter 0.18s ease;
+        }
+
+        .state-path.status-available {
+            fill: rgba(16, 185, 129, 0.72);
+            stroke: rgba(110, 231, 183, 0.9);
+            stroke-width: 1.25;
+        }
+
+        .state-path.status-available:hover,
+        .state-path.status-available.selected {
+            fill: #34d399;
+            stroke: #ffffff;
+            stroke-width: 1.8;
+            filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.75));
+        }
+
+        .state-path.status-ut {
+            fill: rgba(245, 158, 11, 0.32);
+            stroke: rgba(251, 191, 36, 0.65);
+        }
+
+        .state-path.status-ut:hover,
+        .state-path.status-ut.selected {
+            fill: rgba(245, 158, 11, 0.65);
+            stroke: #fde68a;
+            stroke-width: 1.6;
+        }
+
+        .state-path.status-pending {
+            fill: rgba(51, 65, 85, 0.55);
+            stroke: rgba(148, 163, 184, 0.4);
+        }
+
+        .state-path.status-pending:hover,
+        .state-path.status-pending.selected {
+            fill: rgba(71, 85, 105, 0.9);
+            stroke: #22d3ee;
+            stroke-width: 1.5;
+        }
+
+        .ut-marker {
+            cursor: pointer;
+            fill: #fbbf24;
+            stroke: #0f172a;
+            stroke-width: 1.2;
+            transition: transform 0.15s ease;
+        }
+
+        .state-label {
+            font-family: 'Outfit', sans-serif;
+            font-size: 9.5px;
+            font-weight: 700;
+            fill: #ffffff;
+            text-anchor: middle;
+            dominant-baseline: central;
+            pointer-events: none;
+            paint-order: stroke;
+            stroke: rgba(5, 10, 18, 0.85);
+            stroke-width: 3px;
+        }
+
+        .map-tooltip {
+            position: fixed;
+            z-index: 9999;
+            pointer-events: none;
+            background: rgba(10, 15, 28, 0.94);
+            border: 1px solid rgba(16, 185, 129, 0.5);
+            color: #f8fafc;
+            padding: 0.45rem 0.8rem;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+            opacity: 0;
+            transition: opacity 0.12s ease;
+            transform: translate(12px, 12px);
+        }
+
+        .map-tooltip.visible {
+            opacity: 1;
+        }
+
+        /* Sidebar */
+        .sidebar-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .detail-card,
+        .directory-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 1.4rem;
+        }
+
+        .detail-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 0.28rem 0.7rem;
+            border-radius: 999px;
+            margin-bottom: 0.65rem;
+        }
+
+        .badge-available { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+        .badge-ut { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+        .badge-pending { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+
+        .detail-title {
+            font-size: 1.45rem;
+            font-weight: 800;
+            margin-bottom: 0.45rem;
+        }
+
+        .detail-desc {
+            font-size: 0.9rem;
+            color: var(--text-dim);
+            line-height: 1.55;
+            margin-bottom: 1rem;
+        }
+
+        .detail-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+        }
+
+        .action-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.72rem 1.2rem;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 0.86rem;
+            text-decoration: none;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        .action-btn-primary {
+            background: linear-gradient(135deg, #10b981, #06b6d4);
+            color: #031116;
+            border: none;
+        }
+
+        .action-btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+        }
+
+        .action-btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+
+        .action-btn-secondary:hover {
+            border-color: #22d3ee;
+            color: #22d3ee;
+        }
+
+        .search-box {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.32);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 12px;
+            padding: 0.72rem 1rem;
+            color: #f8fafc;
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            margin-bottom: 0.75rem;
+        }
+
+        .search-box:focus {
+            border-color: #10b981;
+        }
+
+        .filter-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-bottom: 0.85rem;
+        }
+
+        .filter-chip {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #cbd5e1;
+            border-radius: 999px;
+            padding: 0.3rem 0.7rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .filter-chip.active {
+            background: rgba(16, 185, 129, 0.18);
+            border-color: #10b981;
+            color: #34d399;
+        }
+
+        .state-list {
+            max-height: 330px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            padding-right: 0.25rem;
+        }
+
+        .state-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.6rem 0.8rem;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            cursor: pointer;
+            transition: 0.18s ease;
+            text-align: left;
+            color: #f1f5f9;
+            font-family: inherit;
+            font-size: 0.86rem;
+        }
+
+        .state-row:hover,
+        .state-row.selected {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: rgba(16, 185, 129, 0.4);
+        }
+
+        .row-tag {
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 0.18rem 0.5rem;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-aurora">
+        <div class="aurora-orb aurora-orb--green"></div>
+        <div class="aurora-orb aurora-orb--cyan"></div>
+        <div class="aurora-orb aurora-orb--amber"></div>
+    </div>
+
+    <!-- ═══ SafeSphere Bhashini Multilingual Widget ═══ -->
+    <div class="bhashini-widget-wrapper bhashini-skip-translation">
+        <div class="bhashini-widget" id="bhashini-trigger" title="Translate — Bhashini">
+            <div class="bhashini-logo-text">अ<span>A</span></div>
+        </div>
+        <div class="bhashini-menu" id="bhashini-menu">
+            <div class="bhashini-menu__header">
+                <span class="bhashini-menu__title">Select Language</span>
+                <span class="bhashini-menu__source">Powered by Bhashini</span>
+            </div>
+            <div class="bhashini-menu__grid">
+                <button class="lang-option active" data-lang="en">English</button>
+                <button class="lang-option" data-lang="hi">हिन्दी (Hindi)</button>
+                <button class="lang-option" data-lang="bn">বাংলা (Bengali)</button>
+                <button class="lang-option" data-lang="te">తెలుగు (Telugu)</button>
+                <button class="lang-option" data-lang="mr">मराठी (Marathi)</button>
+                <button class="lang-option" data-lang="ta">தமிழ் (Tamil)</button>
+                <button class="lang-option" data-lang="gu">ગુજરાતી (Gujarati)</button>
+                <button class="lang-option" data-lang="kn">కన్నడ (Kannada)</button>
+                <button class="lang-option" data-lang="ml">മലയാളം (Malayalam)</button>
+                <button class="lang-option" data-lang="pa">ਪੰਜਾਬੀ (Punjabi)</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="bhashini-plugin-utility" class="bhashini-plugin-container"></div>
+    <script src="https://translation-plugin.bhashini.co.in/v3/website_translation_utility.js?v=1.3.1"
+        language-icon-color="#10b981"></script>
+    <script src="../main.js"></script>
+
+    <div class="map-tooltip" id="map-tooltip"></div>
+
+    <div class="app-container">
+        <header class="map-header">
+            <a href="index.html" class="back-nav">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                Back to National Statutory Repository
+            </a>
+            <h1 class="map-title">India OSHWC State Rules Map</h1>
+            <p class="site-subtitle" style="margin-left:0;">
+                Click any highlighted State on the map of India to open its notified <strong>OSHWC Code, 2020 State Rules PDF</strong> directly.
+            </p>
+        </header>
+
+        <div class="map-workspace">
+            <!-- Left: Interactive SVG Map -->
+            <div class="map-card">
+                <div class="map-toolbar">
+                    <div class="legend-row">
+                        <span class="legend-item"><span class="legend-swatch swatch-available"></span> State Rules PDF Available</span>
+                        <span class="legend-item"><span class="legend-swatch swatch-ut"></span> Union Territory</span>
+                        <span class="legend-item"><span class="legend-swatch swatch-pending"></span> Rules Upload Pending</span>
+                    </div>
+                    <div class="zoom-controls">
+                        <button type="button" class="zoom-btn" id="zoom-in" title="Zoom In">+</button>
+                        <button type="button" class="zoom-btn" id="zoom-out" title="Zoom Out">&minus;</button>
+                        <button type="button" class="zoom-btn" id="zoom-reset">Reset</button>
+                    </div>
+                </div>
+
+                <div class="svg-viewport">
+                    <svg id="india-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+                </div>
+            </div>
+
+            <!-- Right: Selected Jurisdiction Details & Searchable List -->
+            <div class="sidebar-stack">
+                <div class="detail-card" id="detail-card">
+                    <span class="detail-badge badge-available">Interactive Map Ready</span>
+                    <h2 class="detail-title">Select a State or UT</h2>
+                    <p class="detail-desc">
+                        Click any State on the map (or select from the list below). States shaded in <strong style="color:#34d399;">emerald green</strong> open their State Rules PDF automatically.
+                    </p>
+                    <div class="detail-actions">
+                        <a href="./OSHWCCODE2020.pdf" target="_blank" class="action-btn action-btn-secondary">OSHWC Code, 2020 PDF</a>
+                        <a href="./CENTRAL_RULES_2026.pdf" target="_blank" class="action-btn action-btn-secondary">Central Rules, 2026 PDF</a>
+                    </div>
+                </div>
+
+                <div class="directory-card">
+                    <input type="text" id="state-search" class="search-box" placeholder="Search State or Union Territory...">
+                    <div class="filter-row" id="filter-row">
+                        <button type="button" class="filter-chip active" data-filter="all">All</button>
+                        <button type="button" class="filter-chip" data-filter="available">PDF Available</button>
+                        <button type="button" class="filter-chip" data-filter="pending">Pending</button>
+                        <button type="button" class="filter-chip" data-filter="ut">Union Territories</button>
+                    </div>
+                    <div class="state-list" id="state-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="dev-label">Developed By</div>
+            <div class="dev-name bhashini-skip-translation">Dr. Arkaprabha Sau</div>
+            <div class="dev-creds">
+                MBBS, MD (Gold Medalist), DPH, Dip. Geriatric Medicine, CCEBDM<br>
+                PhD (Computer Science &amp; Engineering)
+            </div>
+        </div>
+    </footer>
+
+    <script src="india_map_data.js"></script>
+    <script>
+        const STATE_RULES_PDFS = {
+            'Andhra Pradesh': {
+                pdf: './ANDHRA_PRADESH_STATE_RULES_UNDER_OSHWCCODE_2020.pdf',
+                title: 'Andhra Pradesh OSHWC State Rules',
+                note: 'Notified State Rules framed by the Government of Andhra Pradesh under the OSHWC Code, 2020.'
+            },
+            'Bihar': {
+                pdf: './BIHAR_STATE_RULES_UNDER_OSHWCCODE_2020.pdf',
+                title: 'Bihar OSHWC State Rules',
+                note: 'State Rules framed by the Government of Bihar under the OSHWC Code, 2020.'
+            },
+            'Chhattisgarh': {
+                pdf: './OSH Rule 2026 Chhattisgarh.pdf',
+                title: 'Chhattisgarh OSHWC Rules, 2026',
+                note: 'Notified State Rules (2026) framed by the Government of Chhattisgarh under the OSHWC Code, 2020.'
+            },
+            'Gujarat': {
+                pdf: './GUJARAT_STATE_RULES_UNDER_OSHWCCODE_2020.pdf',
+                title: 'Gujarat OSHWC State Rules',
+                note: 'State Rules published in the Gujarat Government Gazette under the OSHWC Code, 2020.'
+            },
+            'Punjab': {
+                pdf: './PUNJAB_STATE_RULES_UNDER_OSHWCCODE_2020.pdf',
+                title: 'Punjab OSHWC State Rules, 2026',
+                note: 'Punjab Government Gazette Extraordinary notification (November 2026) under the OSHWC Code, 2020.'
+            },
+            'Rajasthan': {
+                pdf: './Rajasthan Occupational Safety, Health and Working Conditions Rules, 2026.pdf',
+                title: 'Rajasthan OSHWC Rules, 2026',
+                note: 'Rajasthan Raj-Patra notification (June 2026) under the OSHWC Code, 2020.'
+            },
+            'Uttar Pradesh': {
+                pdf: './UTTAR_PRADESH_STATE_RULES_UNDER_OSHWCCODE_2020.pdf',
+                title: 'Uttar Pradesh OSHWC State Rules, 2026',
+                note: 'Uttar Pradesh Gazette notification (August 2026) under the OSHWC Code, 2020.'
+            }
+        };
+
+        const UNION_TERRITORIES = new Set([
+            'Andaman & Nicobar',
+            'Chandigarh',
+            'Dadra & Nagar Haveli',
+            'Daman & Diu',
+            'Delhi',
+            'Jammu & Kashmir',
+            'Ladakh',
+            'Lakshadweep',
+            'Puducherry'
+        ]);
+
+        const SHORT_LABELS = {
+            'Andhra Pradesh': 'AP',
+            'Arunachal Pradesh': 'AR',
+            'Assam': 'AS',
+            'Bihar': 'BR',
+            'Chhattisgarh': 'CG',
+            'Gujarat': 'GJ',
+            'Haryana': 'HR',
+            'Himachal Pradesh': 'HP',
+            'Jammu & Kashmir': 'J&K',
+            'Jharkhand': 'JH',
+            'Karnataka': 'KA',
+            'Kerala': 'KL',
+            'Ladakh': 'LA',
+            'Madhya Pradesh': 'MP',
+            'Maharashtra': 'MH',
+            'Manipur': 'MN',
+            'Meghalaya': 'ML',
+            'Mizoram': 'MZ',
+            'Nagaland': 'NL',
+            'Odisha': 'OD',
+            'Punjab': 'PB',
+            'Rajasthan': 'RJ',
+            'Sikkim': 'SK',
+            'Tamil Nadu': 'TN',
+            'Telangana': 'TS',
+            'Tripura': 'TR',
+            'Uttar Pradesh': 'UP',
+            'Uttarakhand': 'UK',
+            'West Bengal': 'WB'
+        };
+
+        function getJurisdictionStatus(name) {
+            if (STATE_RULES_PDFS[name]) return 'available';
+            if (UNION_TERRITORIES.has(name)) return 'ut';
+            return 'pending';
+        }
+
+        (function initIndiaMap() {
+            const svg = document.getElementById('india-svg');
+            const tooltip = document.getElementById('map-tooltip');
+            const detailCard = document.getElementById('detail-card');
+            const stateListEl = document.getElementById('state-list');
+            const searchInput = document.getElementById('state-search');
+            const filterRow = document.getElementById('filter-row');
+
+            const mapData = typeof INDIA_STATES_MAP_DATA !== 'undefined' ? INDIA_STATES_MAP_DATA : null;
+            if (!mapData) return;
+
+            svg.setAttribute('viewBox', mapData.viewBox);
+            const ns = 'http://www.w3.org/2000/svg';
+
+            let currentFilter = 'all';
+            let selectedName = null;
+            let zoomLevel = 1;
+
+            // Update filter chip counts dynamically
+            const counts = { all: mapData.states.length, available: 0, pending: 0, ut: 0 };
+            mapData.states.forEach(s => {
+                counts[getJurisdictionStatus(s.name)]++;
+            });
+            filterRow.querySelectorAll('.filter-chip').forEach(btn => {
+                const f = btn.dataset.filter;
+                const labels = {
+                    all: `All (${counts.all})`,
+                    available: `PDF Available (${counts.available})`,
+                    pending: `Pending (${counts.pending})`,
+                    ut: `UTs (${counts.ut})`
+                };
+                btn.textContent = labels[f] || btn.textContent;
+            });
+
+            function updateDetailPanel(name, openedPdf) {
+                const status = getJurisdictionStatus(name);
+                const info = STATE_RULES_PDFS[name];
+
+                if (status === 'available' && info) {
+                    detailCard.innerHTML = `
+                        <span class="detail-badge badge-available">State Rules PDF Ready</span>
+                        <h2 class="detail-title">${name}</h2>
+                        <p class="detail-desc">
+                            <strong>${info.title}</strong><br>${info.note}
+                            ${openedPdf ? '<br><span style="color:#34d399; font-weight:600;">Opening PDF in a new tab...</span>' : ''}
+                        </p>
+                        <div class="detail-actions">
+                            <a href="${encodeURI(info.pdf)}" target="_blank" rel="noopener" class="action-btn action-btn-primary">
+                                Open ${name} Rules PDF
+                            </a>
+                            <a href="./OSHWCCODE2020.pdf" target="_blank" class="action-btn action-btn-secondary">OSHWC Code 2020</a>
+                        </div>
+                    `;
+                } else if (status === 'ut') {
+                    detailCard.innerHTML = `
+                        <span class="detail-badge badge-ut">Union Territory</span>
+                        <h2 class="detail-title">${name}</h2>
+                        <p class="detail-desc">
+                            Union Territory rules / notifications are pending separate upload. You can consult the parent <strong>OSHWC Code, 2020</strong> and <strong>Central Rules, 2026</strong> directly below.
+                        </p>
+                        <div class="detail-actions">
+                            <a href="./CENTRAL_RULES_2026.pdf" target="_blank" class="action-btn action-btn-primary">Central Rules, 2026 PDF</a>
+                            <a href="./OSHWCCODE2020.pdf" target="_blank" class="action-btn action-btn-secondary">OSHWC Code, 2020</a>
+                        </div>
+                    `;
+                } else {
+                    detailCard.innerHTML = `
+                        <span class="detail-badge badge-pending">Upload Pending</span>
+                        <h2 class="detail-title">${name}</h2>
+                        <p class="detail-desc">
+                            State-specific rules for <strong>${name}</strong> under the OSHWC Code, 2020 have not been uploaded to the repository yet. You can review the Central parent statute meanwhile.
+                        </p>
+                        <div class="detail-actions">
+                            <a href="./OSHWCCODE2020.pdf" target="_blank" class="action-btn action-btn-secondary">OSHWC Code, 2020 PDF</a>
+                            <a href="./CENTRAL_RULES_2026.pdf" target="_blank" class="action-btn action-btn-secondary">Central Rules, 2026 PDF</a>
+                        </div>
+                    `;
+                }
+            }
+
+            function selectState(name, autoOpenPdf = true) {
+                selectedName = name;
+                svg.querySelectorAll('.state-path').forEach(el => {
+                    el.classList.toggle('selected', el.dataset.name === name);
+                });
+                stateListEl.querySelectorAll('.state-row').forEach(el => {
+                    el.classList.toggle('selected', el.dataset.name === name);
+                });
+
+                const info = STATE_RULES_PDFS[name];
+                let opened = false;
+                if (autoOpenPdf && info) {
+                    window.open(encodeURI(info.pdf), '_blank', 'noopener');
+                    opened = true;
+                }
+                updateDetailPanel(name, opened);
+            }
+
+            function showTooltip(e, name) {
+                const status = getJurisdictionStatus(name);
+                const hint =
+                    status === 'available'
+                        ? '<span style="color:#34d399;">Click to open State Rules PDF</span>'
+                        : status === 'ut'
+                            ? '<span style="color:#fbbf24;">Union Territory &mdash; Click for Central Rules</span>'
+                            : '<span style="color:#94a3b8;">State Rules pending upload</span>';
+                tooltip.innerHTML = `<strong>${name}</strong><br>${hint}`;
+                tooltip.style.left = `${e.clientX}px`;
+                tooltip.style.top = `${e.clientY}px`;
+                tooltip.classList.add('visible');
+            }
+
+            function hideTooltip() {
+                tooltip.classList.remove('visible');
+            }
+
+            // Render SVG polygons
+            const pathLayer = document.createElementNS(ns, 'g');
+            const labelLayer = document.createElementNS(ns, 'g');
+
+            mapData.states.forEach(s => {
+                const status = getJurisdictionStatus(s.name);
+                const path = document.createElementNS(ns, 'path');
+                path.setAttribute('d', s.d);
+                path.setAttribute('class', `state-path status-${status}`);
+                path.dataset.name = s.name;
+
+                path.addEventListener('mousemove', (e) => showTooltip(e, s.name));
+                path.addEventListener('mouseleave', hideTooltip);
+                path.addEventListener('click', () => selectState(s.name, true));
+                pathLayer.appendChild(path);
+
+                // Clickable marker dot for very small UTs/states
+                if (s.area < 0.45) {
+                    const dot = document.createElementNS(ns, 'circle');
+                    dot.setAttribute('cx', s.lx);
+                    dot.setAttribute('cy', s.ly);
+                    dot.setAttribute('r', '5.5');
+                    dot.setAttribute('class', 'ut-marker');
+                    dot.dataset.name = s.name;
+                    dot.addEventListener('mousemove', (e) => showTooltip(e, s.name));
+                    dot.addEventListener('mouseleave', hideTooltip);
+                    dot.addEventListener('click', () => selectState(s.name, true));
+                    labelLayer.appendChild(dot);
+                }
+
+                // Short label for larger states & all available-PDF states
+                const shortTxt = SHORT_LABELS[s.name];
+                if (shortTxt && (s.area >= 1.2 || status === 'available')) {
+                    const text = document.createElementNS(ns, 'text');
+                    text.setAttribute('x', s.lx);
+                    text.setAttribute('y', s.ly);
+                    text.setAttribute('class', 'state-label');
+                    text.textContent = shortTxt;
+                    labelLayer.appendChild(text);
+                }
+            });
+
+            svg.appendChild(pathLayer);
+            svg.appendChild(labelLayer);
+
+            // Render searchable directory
+            function renderList() {
+                const q = (searchInput.value || '').trim().toLowerCase();
+                stateListEl.innerHTML = '';
+
+                const filtered = mapData.states.filter(s => {
+                    const status = getJurisdictionStatus(s.name);
+                    if (currentFilter !== 'all' && status !== currentFilter) return false;
+                    if (q && !s.name.toLowerCase().includes(q)) return false;
+                    return true;
+                });
+
+                if (filtered.length === 0) {
+                    stateListEl.innerHTML = '<div style="color:#94a3b8; font-size:0.85rem; padding:0.75rem;">No matching state or UT found.</div>';
+                    return;
+                }
+
+                filtered.forEach(s => {
+                    const status = getJurisdictionStatus(s.name);
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `state-row${selectedName === s.name ? ' selected' : ''}`;
+                    btn.dataset.name = s.name;
+
+                    const tagClass =
+                        status === 'available'
+                            ? 'badge-available'
+                            : status === 'ut'
+                                ? 'badge-ut'
+                                : 'badge-pending';
+                    const tagText =
+                        status === 'available'
+                            ? 'PDF'
+                            : status === 'ut'
+                                ? 'UT'
+                                : 'Pending';
+
+                    btn.innerHTML = `<span>${s.name}</span><span class="row-tag ${tagClass}">${tagText}</span>`;
+                    btn.addEventListener('click', () => selectState(s.name, true));
+                    stateListEl.appendChild(btn);
+                });
+            }
+
+            searchInput.addEventListener('input', renderList);
+            filterRow.querySelectorAll('.filter-chip').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    filterRow.querySelectorAll('.filter-chip').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentFilter = btn.dataset.filter;
+                    renderList();
+                });
+            });
+
+            // Zoom buttons
+            document.getElementById('zoom-in').addEventListener('click', () => {
+                zoomLevel = Math.min(2.2, zoomLevel + 0.25);
+                svg.style.transform = `scale(${zoomLevel})`;
+            });
+            document.getElementById('zoom-out').addEventListener('click', () => {
+                zoomLevel = Math.max(1, zoomLevel - 0.25);
+                svg.style.transform = `scale(${zoomLevel})`;
+            });
+            document.getElementById('zoom-reset').addEventListener('click', () => {
+                zoomLevel = 1;
+                svg.style.transform = 'scale(1)';
+            });
+
+            renderList();
+        })();
+    </script>
+</body>
+
+</html>
