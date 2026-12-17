@@ -1,11 +1,11 @@
 :root {
-    --glass-bg: rgba(255, 255, 255, 0.03);
-    --glass-border: rgba(255, 255, 255, 0.1);
-    --accent-primary: #06b6d4; /* Cyan */
-    --accent-secondary: #10b981; /* Green */
+    --glass-bg: rgba(18, 22, 48, 0.45);
+    --glass-border: rgba(244, 114, 182, 0.22);
+    --accent-primary: #38bdf8; /* Sky Blue */
+    --accent-secondary: #f472b6; /* Pink */
     --accent-danger: #f43f5e; /* Rose */
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
+    --text-primary: #fdf2f8;
+    --text-secondary: #cbd5e1;
     --font-main: 'Outfit', sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
 }
@@ -13,7 +13,10 @@
 body {
     margin: 0;
     font-family: var(--font-main);
-    background: #020617;
+    background: #070918;
+    background-image:
+        radial-gradient(circle at 12% 18%, rgba(236, 72, 153, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 88% 82%, rgba(56, 189, 248, 0.16) 0%, transparent 45%);
     color: var(--text-primary);
     overflow-x: hidden;
     min-height: 100vh;

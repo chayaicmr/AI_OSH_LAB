@@ -19,7 +19,7 @@
             font-size: clamp(2rem, 5vw, 3rem);
             font-weight: 800;
             margin-bottom: 0.5rem;
-            background: linear-gradient(135deg, var(--primary-amber), #f59e0b);
+            background: linear-gradient(135deg, #f472b6, #38bdf8);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
@@ -48,8 +48,8 @@
 
         .hero-doc {
             grid-column: 1 / -1;
-            background: linear-gradient(145deg, rgba(245, 158, 11, 0.1), rgba(0, 0, 0, 0));
-            border-color: rgba(245, 158, 11, 0.3);
+            background: linear-gradient(145deg, rgba(236, 72, 153, 0.12), rgba(56, 189, 248, 0.08));
+            border-color: rgba(236, 72, 153, 0.35);
             display: grid;
             grid-template-columns: auto 1fr auto;
             align-items: center;
@@ -58,15 +58,16 @@
         }
 
         .hero-doc:hover {
-            border-color: var(--primary-amber);
-            box-shadow: 0 0 30px rgba(245, 158, 11, 0.15);
+            border-color: #f472b6;
+            box-shadow: 0 0 32px rgba(236, 72, 153, 0.2), 0 0 24px rgba(56, 189, 248, 0.15);
         }
 
         .doc-icon-large {
             width: 80px;
             height: 80px;
-            background: rgba(245, 158, 11, 0.2);
-            color: var(--primary-amber);
+            background: linear-gradient(135deg, rgba(236, 72, 153, 0.22), rgba(56, 189, 248, 0.2));
+            color: #f472b6;
+            border: 1px solid rgba(244, 114, 182, 0.3);
             border-radius: 20px;
             display: flex;
             align-items: center;
@@ -85,8 +86,8 @@
         }
 
         .btn-download {
-            background: var(--primary-amber);
-            color: #000;
+            background: linear-gradient(135deg, #ec4899, #3b82f6);
+            color: #fff;
             padding: 0.8rem 1.8rem;
             border-radius: 12px;
             font-weight: 700;
@@ -98,11 +99,12 @@
             font-size: 0.95rem;
             position: relative;
             z-index: 10;
+            box-shadow: 0 4px 16px rgba(236, 72, 153, 0.25);
         }
 
         .btn-download:hover {
             transform: scale(1.05);
-            box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+            box-shadow: 0 0 24px rgba(236, 72, 153, 0.45), 0 0 20px rgba(56, 189, 248, 0.35);
         }
 
         .btn-download.pending {
@@ -384,7 +386,7 @@
             const ctx = canvas.getContext('2d');
             let w, h, particles = [];
             const PARTICLE_COUNT = 40;
-            const COLORS = ['rgba(16,185,129,', 'rgba(6,182,212,', 'rgba(245,158,11,', 'rgba(59,130,246,'];
+            const COLORS = ['rgba(236,72,153,', 'rgba(56,189,248,', 'rgba(244,114,182,', 'rgba(59,130,246,'];
 
             function resize() {
                 w = canvas.width = window.innerWidth;

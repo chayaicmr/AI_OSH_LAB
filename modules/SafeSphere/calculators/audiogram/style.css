@@ -1,12 +1,12 @@
 :root {
-    --glass-bg: rgba(255, 255, 255, 0.03);
-    --glass-border: rgba(255, 255, 255, 0.1);
-    --accent-amber: #f59e0b;
+    --glass-bg: rgba(18, 22, 48, 0.45);
+    --glass-border: rgba(244, 114, 182, 0.22);
+    --accent-amber: #f472b6;
     --accent-right: #ef4444; /* Red for Right */
-    --accent-left: #3b82f6;  /* Blue for Left */
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --surface: #020617;
+    --accent-left: #38bdf8;  /* Blue for Left */
+    --text-primary: #fdf2f8;
+    --text-secondary: #cbd5e1;
+    --surface: #070918;
 }
 
 body {
@@ -25,8 +25,8 @@ body {
     width: 100%;
     height: 100%;
     z-index: -1;
-    background: radial-gradient(circle at 10% 10%, rgba(245, 158, 11, 0.05) 0%, transparent 40%),
-                radial-gradient(circle at 90% 90%, rgba(59, 130, 246, 0.05) 0%, transparent 40%);
+    background: radial-gradient(circle at 15% 15%, rgba(236, 72, 153, 0.14) 0%, transparent 45%),
+                radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.14) 0%, transparent 45%);
 }
 
 #particles-canvas {

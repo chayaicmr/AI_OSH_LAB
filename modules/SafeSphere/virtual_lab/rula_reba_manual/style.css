@@ -1,20 +1,20 @@
 :root {
-    --bg-dark: #0f172a;
-    --bg-card: #1e293b;
+    --bg-dark: #070918;
+    --bg-card: rgba(15, 21, 46, 0.85);
     --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --accent-primary: #38bdf8;
+    --text-secondary: #cbd5e1;
+    --accent-primary: #f472b6;
+    /* Pink */
+    --accent-secondary: #38bdf8;
     /* Sky Blue */
-    --accent-secondary: #a855f7;
-    /* Purple */
     --accent-success: #22c55e;
     /* Green */
     --accent-warning: #eab308;
     /* Yellow */
     --accent-danger: #ef4444;
     /* Red */
-    --glow-primary: 0 0 20px rgba(56, 189, 248, 0.3);
-    --glow-secondary: 0 0 20px rgba(168, 85, 247, 0.3);
+    --glow-primary: 0 0 20px rgba(236, 72, 153, 0.35);
+    --glow-secondary: 0 0 20px rgba(56, 189, 248, 0.35);
     --font-main: 'Inter', sans-serif;
 }
 
@@ -27,6 +27,9 @@
 body {
     font-family: var(--font-main);
     background-color: var(--bg-dark);
+    background-image:
+        radial-gradient(circle at 12% 18%, rgba(236, 72, 153, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 88% 82%, rgba(56, 189, 248, 0.16) 0%, transparent 45%);
     color: var(--text-primary);
     line-height: 1.6;
     min-height: 100vh;

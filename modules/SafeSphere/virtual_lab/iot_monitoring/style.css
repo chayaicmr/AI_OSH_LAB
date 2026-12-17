@@ -1,21 +1,21 @@
 :root {
-    /* Premium Dark Theme Palette */
-    --bg-dark: #050507;
-    --bg-panel: rgba(20, 20, 25, 0.6);
+    /* Premium Dark Pink & Blue Theme Palette */
+    --bg-dark: #070918;
+    --bg-panel: rgba(16, 20, 44, 0.65);
 
     /* Neon Accents */
-    --neon-blue: #00f3ff;
-    --neon-pink: #bc13fe;
+    --neon-blue: #38bdf8;
+    --neon-pink: #f472b6;
     --neon-green: #00ff9d;
-    --neon-purple: #7000ff;
+    --neon-purple: #c084fc;
 
     /* Text Colors */
     --text-main: #ffffff;
-    --text-muted: #94a3b8;
+    --text-muted: #cbd5e1;
 
     /* Glassmorphism Variables */
-    --glass-bg: rgba(255, 255, 255, 0.03);
-    --glass-border: 1px solid rgba(255, 255, 255, 0.08);
+    --glass-bg: rgba(18, 22, 48, 0.45);
+    --glass-border: 1px solid rgba(244, 114, 182, 0.2);
     --glass-blur: blur(20px);
     --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
 
@@ -44,8 +44,8 @@ body {
     flex-direction: column;
     overflow-x: hidden;
     background-image:
-        radial-gradient(circle at 10% 20%, rgba(112, 0, 255, 0.1) 0%, transparent 40%),
-        radial-gradient(circle at 90% 80%, rgba(0, 243, 255, 0.1) 0%, transparent 40%);
+        radial-gradient(circle at 10% 20%, rgba(236, 72, 153, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 90% 80%, rgba(56, 189, 248, 0.14) 0%, transparent 45%);
 }
 
 /* Typography */

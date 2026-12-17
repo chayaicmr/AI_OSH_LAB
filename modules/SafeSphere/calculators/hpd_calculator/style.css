@@ -1,16 +1,16 @@
 :root {
-    --bg-deep: hsl(225, 50%, 3%);
-    --bg-card: hsla(225, 40%, 8%, 0.85);
-    --glass-border: hsla(0, 0%, 100%, 0.1);
+    --bg-deep: #070918;
+    --bg-card: rgba(16, 20, 44, 0.85);
+    --glass-border: rgba(244, 114, 182, 0.2);
     
-    --accent-emerald: hsl(155, 100%, 55%);
-    --accent-cyber: hsl(190, 100%, 65%);
-    --accent-gold: hsl(42, 100%, 60%);
-    --accent-ruby: hsl(355, 100%, 65%);
-    --accent-dim: hsla(190, 100%, 65%, 0.15);
+    --accent-emerald: #38bdf8;
+    --accent-cyber: #f472b6;
+    --accent-gold: #c084fc;
+    --accent-ruby: #ec4899;
+    --accent-dim: rgba(236, 72, 153, 0.16);
     
     --text-main: hsl(0, 0%, 98%);
-    --text-dim: hsl(215, 15%, 65%);
+    --text-dim: #cbd5e1;
     
     --curr-theme: var(--accent-cyber);
     --transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
@@ -27,7 +27,9 @@ body {
 
 .bg-aurora {
     position: fixed; inset: 0; z-index: -1;
-    background: radial-gradient(circle at 50% -20%, var(--accent-dim) 0%, transparent 60%);
+    background:
+        radial-gradient(circle at 15% 15%, rgba(236, 72, 153, 0.15) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.15) 0%, transparent 45%);
 }
 #particles-canvas { position: fixed; inset: 0; z-index: 0; opacity: 0.25; pointer-events: none; }
 

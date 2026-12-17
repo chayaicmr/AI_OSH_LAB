@@ -21,7 +21,7 @@
             font-size: clamp(1.8rem, 4.2vw, 2.8rem);
             font-weight: 800;
             margin-bottom: 0.4rem;
-            background: linear-gradient(135deg, #10b981, #06b6d4);
+            background: linear-gradient(135deg, #f472b6, #38bdf8);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
@@ -101,8 +101,8 @@
             display: inline-block;
         }
 
-        .swatch-available { background: #10b981; box-shadow: 0 0 8px rgba(16, 185, 129, 0.55); }
-        .swatch-ut { background: #f59e0b; opacity: 0.85; }
+        .swatch-available { background: #ec4899; box-shadow: 0 0 8px rgba(236, 72, 153, 0.65); }
+        .swatch-ut { background: #38bdf8; opacity: 0.9; box-shadow: 0 0 6px rgba(56, 189, 248, 0.45); }
         .swatch-pending { background: #334155; border: 1px solid #64748b; }
 
         .zoom-controls {
@@ -123,15 +123,15 @@
         }
 
         .zoom-btn:hover {
-            border-color: #06b6d4;
-            color: #06b6d4;
+            border-color: #f472b6;
+            color: #f472b6;
         }
 
         .svg-viewport {
             position: relative;
             width: 100%;
-            background: radial-gradient(circle at 50% 45%, rgba(16, 185, 129, 0.06), rgba(6, 10, 18, 0.7));
-            border: 1px solid rgba(255, 255, 255, 0.07);
+            background: radial-gradient(circle at 50% 45%, rgba(236, 72, 153, 0.08), rgba(7, 9, 24, 0.78));
+            border: 1px solid rgba(244, 114, 182, 0.14);
             border-radius: 18px;
             overflow: hidden;
         }
@@ -154,28 +154,28 @@
         }
 
         .state-path.status-available {
-            fill: rgba(16, 185, 129, 0.72);
-            stroke: rgba(110, 231, 183, 0.9);
+            fill: rgba(236, 72, 153, 0.72);
+            stroke: rgba(249, 168, 212, 0.92);
             stroke-width: 1.25;
         }
 
         .state-path.status-available:hover,
         .state-path.status-available.selected {
-            fill: #34d399;
+            fill: #f472b6;
             stroke: #ffffff;
             stroke-width: 1.8;
-            filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.75));
+            filter: drop-shadow(0 0 12px rgba(236, 72, 153, 0.8));
         }
 
         .state-path.status-ut {
-            fill: rgba(245, 158, 11, 0.32);
-            stroke: rgba(251, 191, 36, 0.65);
+            fill: rgba(56, 189, 248, 0.38);
+            stroke: rgba(125, 211, 252, 0.72);
         }
 
         .state-path.status-ut:hover,
         .state-path.status-ut.selected {
-            fill: rgba(245, 158, 11, 0.65);
-            stroke: #fde68a;
+            fill: rgba(56, 189, 248, 0.72);
+            stroke: #e0f2fe;
             stroke-width: 1.6;
         }
 
@@ -186,14 +186,14 @@
 
         .state-path.status-pending:hover,
         .state-path.status-pending.selected {
-            fill: rgba(71, 85, 105, 0.9);
-            stroke: #22d3ee;
+            fill: rgba(59, 130, 246, 0.42);
+            stroke: #38bdf8;
             stroke-width: 1.5;
         }
 
         .ut-marker {
             cursor: pointer;
-            fill: #fbbf24;
+            fill: #38bdf8;
             stroke: #0f172a;
             stroke-width: 1.2;
             transition: transform 0.15s ease;
@@ -216,8 +216,8 @@
             position: fixed;
             z-index: 9999;
             pointer-events: none;
-            background: rgba(10, 15, 28, 0.94);
-            border: 1px solid rgba(16, 185, 129, 0.5);
+            background: rgba(10, 14, 34, 0.95);
+            border: 1px solid rgba(244, 114, 182, 0.55);
             color: #f8fafc;
             padding: 0.45rem 0.8rem;
             border-radius: 10px;
@@ -261,8 +261,8 @@
             margin-bottom: 0.65rem;
         }
 
-        .badge-available { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
-        .badge-ut { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+        .badge-available { background: rgba(236, 72, 153, 0.16); color: #f472b6; border: 1px solid rgba(244, 114, 182, 0.45); }
+        .badge-ut { background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.45); }
         .badge-pending { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
 
         .detail-title {
@@ -298,14 +298,14 @@
         }
 
         .action-btn-primary {
-            background: linear-gradient(135deg, #10b981, #06b6d4);
-            color: #031116;
+            background: linear-gradient(135deg, #ec4899, #3b82f6);
+            color: #ffffff;
             border: none;
         }
 
         .action-btn-primary:hover {
             transform: translateY(-1px);
-            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+            box-shadow: 0 6px 20px rgba(236, 72, 153, 0.4);
         }
 
         .action-btn-secondary {
@@ -333,7 +333,8 @@
         }
 
         .search-box:focus {
-            border-color: #10b981;
+            border-color: #f472b6;
+            box-shadow: 0 0 12px rgba(236, 72, 153, 0.2);
         }
 
         .filter-row {
@@ -356,9 +357,9 @@
         }
 
         .filter-chip.active {
-            background: rgba(16, 185, 129, 0.18);
-            border-color: #10b981;
-            color: #34d399;
+            background: rgba(236, 72, 153, 0.18);
+            border-color: #f472b6;
+            color: #f472b6;
         }
 
         .state-list {
@@ -389,8 +390,8 @@
 
         .state-row:hover,
         .state-row.selected {
-            background: rgba(16, 185, 129, 0.1);
-            border-color: rgba(16, 185, 129, 0.4);
+            background: rgba(236, 72, 153, 0.12);
+            border-color: rgba(244, 114, 182, 0.45);
         }
 
         .row-tag {
@@ -652,7 +653,7 @@
                         <h2 class="detail-title">${name}</h2>
                         <p class="detail-desc">
                             <strong>${info.title}</strong><br>${info.note}
-                            ${openedPdf ? '<br><span style="color:#34d399; font-weight:600;">Opening PDF in a new tab...</span>' : ''}
+                            ${openedPdf ? '<br><span style="color:#f472b6; font-weight:600;">Opening PDF in a new tab...</span>' : ''}
                         </p>
                         <div class="detail-actions">
                             <a href="${encodeURI(info.pdf)}" target="_blank" rel="noopener" class="action-btn action-btn-primary">
@@ -710,9 +711,9 @@
                 const status = getJurisdictionStatus(name);
                 const hint =
                     status === 'available'
-                        ? '<span style="color:#34d399;">Click to open State Rules PDF</span>'
+                        ? '<span style="color:#f472b6;">Click to open State Rules PDF</span>'
                         : status === 'ut'
-                            ? '<span style="color:#fbbf24;">Union Territory &mdash; Click for Central Rules</span>'
+                            ? '<span style="color:#38bdf8;">Union Territory &mdash; Click for Central Rules</span>'
                             : '<span style="color:#94a3b8;">State Rules pending upload</span>';
                 tooltip.innerHTML = `<strong>${name}</strong><br>${hint}`;
                 tooltip.style.left = `${e.clientX}px`;
