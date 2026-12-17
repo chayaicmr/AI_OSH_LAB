@@ -69,49 +69,59 @@ if (typeof document !== 'undefined') {
     let liftWeight = 25; // kg
     let liftTechnique = 'SQUAT'; // SQUAT or STOOP
     let animationTime = 0;
-    let liftState = 'IDLE'; // IDLE, DOWN, GRASP, UP, HOLD, RELEASE
+    let elapsedSec = 0;
+    let liftState = 'IDLE'; // IDLE, DOWN, GRASP, UP, HOLD, LOWER, STAND_UP
     let lastFrameMs = null;
 
     // Metrics
     let spinalCompression = 350;
     let lastReductionPct = 0;
+    let lastExoAssistNm = 0;
     let fatigue = 0;
 
-    // Key Poses (relative to floor anchor cx, cy)
+    // Rigid bone lengths (in base coordinate units)
+    const BONES = {
+        thigh: 72,
+        shin: 64,
+        upperArm: 58,
+        forearm: 54
+    };
+
+    // Anchor poses (ankle planted at (10, -10) above floor y=0)
     const poseStand = {
-        hip: { x: 0, y: -130 },
-        knee: { x: 10, y: -60 },
-        foot: { x: 10, y: 0 },
-        shoulder: { x: 0, y: -195 },
-        head: { x: 5, y: -225 },
-        hand: { x: 18, y: -115 }
+        hip: { x: 0, y: -140 },
+        ankle: { x: 10, y: -10 },
+        shoulder: { x: 0, y: -214 },
+        head: { x: 6, y: -246 },
+        hand: { x: 20, y: -124 },
+        spineBend: 0
     };
 
     const poseHold = {
-        hip: { x: 0, y: -130 },
-        knee: { x: 10, y: -60 },
-        foot: { x: 10, y: 0 },
-        shoulder: { x: 6, y: -194 },
-        head: { x: 11, y: -224 },
-        hand: { x: 34, y: -125 }
+        hip: { x: -2, y: -140 },
+        ankle: { x: 10, y: -10 },
+        shoulder: { x: 5, y: -213 },
+        head: { x: 11, y: -245 },
+        hand: { x: 42, y: -138 },
+        spineBend: 0.08
     };
 
     const poseSquat = {
-        hip: { x: -36, y: -82 },
-        knee: { x: 28, y: -52 },
-        foot: { x: 10, y: 0 },
-        shoulder: { x: 20, y: -132 },
-        head: { x: 28, y: -156 },
-        hand: { x: 42, y: -32 }
+        hip: { x: -38, y: -84 },
+        ankle: { x: 10, y: -10 },
+        shoulder: { x: 10, y: -146 },
+        head: { x: 20, y: -176 },
+        hand: { x: 48, y: -32 },
+        spineBend: 0.25
     };
 
     const poseStoop = {
-        hip: { x: -18, y: -130 },
-        knee: { x: 0, y: -60 },
-        foot: { x: 10, y: 0 },
-        shoulder: { x: 62, y: -134 },
-        head: { x: 84, y: -136 },
-        hand: { x: 52, y: -32 }
+        hip: { x: -20, y: -134 },
+        ankle: { x: 10, y: -10 },
+        shoulder: { x: 54, y: -142 },
+        head: { x: 84, y: -144 },
+        hand: { x: 56, y: -32 },
+        spineBend: 1.0
     };
 
     function resize() {
@@ -169,34 +179,115 @@ if (typeof document !== 'undefined') {
         if (lift25) lift25.parentElement.style.opacity = disabled ? '0.5' : '1';
     }
 
+    /**
+     * 2-Bone Planar Inverse Kinematics solver for anatomical knee & elbow articulation.
+     * @param {number} bendDir - +1 bends clockwise (elbow backward), -1 bends counter-clockwise (knee forward)
+     */
+    function solveTwoBoneIK(root, target, len1, len2, bendDir) {
+        const dx = target.x - root.x;
+        const dy = target.y - root.y;
+        const rawDist = Math.hypot(dx, dy);
+        const minD = Math.abs(len1 - len2) + 1;
+        const maxD = len1 + len2 - 0.5;
+        const dist = Math.max(minD, Math.min(maxD, rawDist));
+
+        const baseAngle = Math.atan2(dy, dx);
+        const cosAngle = Math.max(
+            -1,
+            Math.min(1, (len1 * len1 + dist * dist - len2 * len2) / (2 * len1 * dist))
+        );
+        const jointAngle = baseAngle + bendDir * Math.acos(cosAngle);
+
+        return {
+            x: root.x + len1 * Math.cos(jointAngle),
+            y: root.y + len1 * Math.sin(jointAngle)
+        };
+    }
+
+    function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function easeOutQuad(t) {
+        return 1 - (1 - t) * (1 - t);
+    }
+
+    function interpolatePose(p1, p2, t) {
+        const out = { spineBend: p1.spineBend + (p2.spineBend - p1.spineBend) * t };
+        for (const key of ['hip', 'ankle', 'shoulder', 'head', 'hand']) {
+            out[key] = {
+                x: p1[key].x + (p2[key].x - p1[key].x) * t,
+                y: p1[key].y + (p2[key].y - p1[key].y) * t
+            };
+        }
+        return out;
+    }
+
     function getCurrentPose() {
         const targetDown = liftTechnique === 'STOOP' ? poseStoop : poseSquat;
-        const eased = easeInOutQuad(Math.max(0, Math.min(1, animationTime)));
+        const t = Math.max(0, Math.min(1, animationTime));
+
+        if (liftState === 'IDLE') {
+            // Subtle breathing idle motion
+            const breath = Math.sin(elapsedSec * 2.2) * 1.6;
+            return {
+                ...poseStand,
+                shoulder: { x: poseStand.shoulder.x, y: poseStand.shoulder.y + breath },
+                head: { x: poseStand.head.x, y: poseStand.head.y + breath * 0.8 },
+                hand: { x: poseStand.hand.x, y: poseStand.hand.y + breath * 0.5 }
+            };
+        }
 
         if (liftState === 'DOWN') {
-            return interpolatePose(poseStand, targetDown, eased);
+            return interpolatePose(poseStand, targetDown, easeInOutCubic(t));
         }
         if (liftState === 'GRASP') {
-            return targetDown;
+            // Brief downward brace/settle as hands grip the load
+            const settle = Math.sin(t * Math.PI) * (liftWeight === 50 ? 4 : 2);
+            return {
+                ...targetDown,
+                hip: { x: targetDown.hip.x, y: targetDown.hip.y + settle },
+                shoulder: { x: targetDown.shoulder.x, y: targetDown.shoulder.y + settle },
+                head: { x: targetDown.head.x, y: targetDown.head.y + settle }
+            };
         }
         if (liftState === 'UP') {
-            return interpolatePose(targetDown, poseHold, eased);
+            const p = interpolatePose(targetDown, poseHold, easeInOutCubic(t));
+            // Lift arc keeps box closer to the body as it rises
+            const arcPull = Math.sin(t * Math.PI) * -6;
+            p.hand = { x: p.hand.x + arcPull, y: p.hand.y };
+            return p;
         }
         if (liftState === 'HOLD') {
-            return poseHold;
+            const sway = Math.sin(elapsedSec * 3.0) * (liftWeight === 50 ? 1.5 : 0.7);
+            return {
+                ...poseHold,
+                shoulder: { x: poseHold.shoulder.x + sway, y: poseHold.shoulder.y },
+                head: { x: poseHold.head.x + sway, y: poseHold.head.y },
+                hand: { x: poseHold.hand.x + sway * 0.6, y: poseHold.hand.y }
+            };
         }
-        if (liftState === 'RELEASE') {
-            return interpolatePose(poseHold, poseStand, eased);
+        if (liftState === 'LOWER') {
+            return interpolatePose(poseHold, targetDown, easeInOutCubic(t));
+        }
+        if (liftState === 'STAND_UP') {
+            return interpolatePose(targetDown, poseStand, easeOutQuad(t));
         }
         return poseStand;
     }
 
     function isCarryingLoad() {
-        return liftState === 'GRASP' || liftState === 'UP' || liftState === 'HOLD';
+        return (
+            liftState === 'GRASP' ||
+            liftState === 'UP' ||
+            liftState === 'HOLD' ||
+            liftState === 'LOWER'
+        );
     }
 
     function updateAnimation(dtSec) {
-        const heavyFactor = liftWeight === 50 ? 1.3 : 1.0;
+        elapsedSec += dtSec;
+        const heavyFactor = liftWeight === 50 ? 1.32 : 1.0;
 
         if (lifting) {
             if (liftState === 'DOWN') {
@@ -206,25 +297,31 @@ if (typeof document !== 'undefined') {
                     liftState = 'GRASP';
                 }
             } else if (liftState === 'GRASP') {
-                animationTime += dtSec / (0.45 * heavyFactor);
+                animationTime += dtSec / (0.4 * heavyFactor);
                 if (animationTime >= 1) {
                     animationTime = 0;
                     liftState = 'UP';
                 }
             } else if (liftState === 'UP') {
-                animationTime += dtSec / (0.95 * heavyFactor);
+                animationTime += dtSec / (1.0 * heavyFactor);
                 if (animationTime >= 1) {
                     animationTime = 0;
                     liftState = 'HOLD';
                 }
             } else if (liftState === 'HOLD') {
-                animationTime += dtSec / 1.2;
+                animationTime += dtSec / 1.15;
                 if (animationTime >= 1) {
                     animationTime = 0;
-                    liftState = 'RELEASE';
+                    liftState = 'LOWER';
                 }
-            } else if (liftState === 'RELEASE') {
-                animationTime += dtSec / 0.5;
+            } else if (liftState === 'LOWER') {
+                animationTime += dtSec / (0.85 * heavyFactor);
+                if (animationTime >= 1) {
+                    animationTime = 0;
+                    liftState = 'STAND_UP';
+                }
+            } else if (liftState === 'STAND_UP') {
+                animationTime += dtSec / 0.7;
                 if (animationTime >= 1) {
                     animationTime = 0;
                     liftState = 'IDLE';
@@ -234,7 +331,6 @@ if (typeof document !== 'undefined') {
             }
         }
 
-        // Frame-rate-independent fatigue recovery when idle
         if (!lifting && fatigue > 0) {
             fatigue = Math.max(0, fatigue - 6 * dtSec);
         }
@@ -245,7 +341,6 @@ if (typeof document !== 'undefined') {
         const dyTrunk = -(currentPose.shoulder.y - currentPose.hip.y);
         const trunkAngleRad = Math.max(0, Math.atan2(dxTrunk, Math.max(1e-3, dyTrunk)));
 
-        // Map horizontal hand reach from L5/S1 hip to physical meters (~0.20m upright to ~0.45m stoop / ~0.30m squat)
         const peakArmM = liftTechnique === 'STOOP' ? 0.45 : 0.30;
         const flexRatio = Math.min(1, trunkAngleRad / (liftTechnique === 'STOOP' ? 1.45 : 0.60));
         const horizontalLoadArmM = 0.20 + (peakArmM - 0.20) * flexRatio;
@@ -261,18 +356,17 @@ if (typeof document !== 'undefined') {
 
         spinalCompression = bio.compressionN;
         lastReductionPct = bio.reductionPct;
+        lastExoAssistNm = bio.exoAssistNm;
 
-        // Fatigue accumulation (rate per second, normalized by load & exoskeleton torque reduction)
-        if (lifting && liftState !== 'RELEASE') {
+        if (lifting && liftState !== 'STAND_UP') {
             const loadScale = liftWeight / 25;
             const techniqueScale = liftTechnique === 'STOOP' ? 1.45 : 1.0;
             const exoScale = exoActive ? 0.55 : 1.0;
             const phaseScale = carryingLoad ? 1.0 : 0.35;
-            const fatRatePerSec = 9 * loadScale * techniqueScale * exoScale * phaseScale;
+            const fatRatePerSec = 8.5 * loadScale * techniqueScale * exoScale * phaseScale;
             fatigue = Math.min(100, fatigue + fatRatePerSec * dtSec);
         }
 
-        // Update DOM metrics
         document.getElementById('spineVal').textContent = `${Math.round(spinalCompression)} N`;
         const spineBarPct = Math.min(100, (spinalCompression / BAR_MAX_COMPRESSION) * 100);
         const spineBar = document.getElementById('spineBar');
@@ -306,6 +400,8 @@ if (typeof document !== 'undefined') {
             statusText += ` (-${lastReductionPct}%)`;
         }
         safetyVal.textContent = statusText;
+
+        return { trunkAngleRad, horizontalLoadArmM, carryingLoad };
     }
 
     function getCompressionColor(newtons) {
@@ -320,191 +416,369 @@ if (typeof document !== 'undefined') {
         return 'var(--danger)';
     }
 
-    function drawFloor() {
-        const gradient = ctx.createLinearGradient(0, height - 100, 0, height);
-        gradient.addColorStop(0, '#2a2a3e');
-        gradient.addColorStop(1, '#1a1a2e');
-        ctx.fillStyle = gradient;
-        ctx.fillRect(0, height - 100, width, 100);
+    function getSceneTransform() {
+        const floorY = height - 74;
+        const scale = Math.max(0.72, Math.min(1.38, Math.min(width / 460, (floorY - 48) / 275)));
+        const cx = width * 0.45;
+        return { cx, cy: floorY, scale };
+    }
 
-        ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    function drawFloor(scene) {
+        const { cy } = scene;
+        const gradient = ctx.createLinearGradient(0, cy, 0, height);
+        gradient.addColorStop(0, '#22263c');
+        gradient.addColorStop(1, '#101322');
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, cy, width, height - cy);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        for (let i = 0; i < width; i += 40) {
-            ctx.moveTo(i, height - 100);
-            ctx.lineTo(i - (width / 2 - i) * 0.5, height);
+        for (let i = -width; i < width * 2; i += 48) {
+            ctx.moveTo(i, cy);
+            ctx.lineTo(i - (width / 2 - i) * 0.45, height);
         }
         ctx.stroke();
 
         ctx.beginPath();
-        ctx.moveTo(0, height - 100);
-        ctx.lineTo(width, height - 100);
+        ctx.moveTo(0, cy);
+        ctx.lineTo(width, cy);
         ctx.strokeStyle = '#00f3ff';
         ctx.lineWidth = 2;
         ctx.stroke();
     }
 
-    function drawSkeleton(currentPose) {
-        const cx = width / 2;
-        const cy = height - 100;
+    function drawLimb(x1, y1, x2, y2, lineWidth, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+    }
 
-        const hipX = cx + currentPose.hip.x;
-        const hipY = cy + currentPose.hip.y;
-        const kneeX = cx + currentPose.knee.x;
-        const kneeY = cy + currentPose.knee.y;
-        const footX = cx + currentPose.foot.x;
-        const footY = cy + currentPose.foot.y;
-        const shoulderX = cx + currentPose.shoulder.x;
-        const shoulderY = cy + currentPose.shoulder.y;
-        const headX = cx + currentPose.head.x;
-        const headY = cy + currentPose.head.y;
-        const handX = cx + currentPose.hand.x;
-        const handY = cy + currentPose.hand.y;
+    function drawBoot(ankle, scale, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(ankle.x - 8 * scale, ankle.y);
+        ctx.lineTo(ankle.x + 22 * scale, ankle.y + 4 * scale);
+        ctx.lineTo(ankle.x + 24 * scale, ankle.y + 10 * scale);
+        ctx.lineTo(ankle.x - 10 * scale, ankle.y + 10 * scale);
+        ctx.closePath();
+        ctx.fill();
+    }
 
-        const drawLimb = (x1, y1, x2, y2, lineWidth, color) => {
-            ctx.strokeStyle = color;
-            ctx.lineWidth = lineWidth;
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(x1, y1);
-            ctx.lineTo(x2, y2);
-            ctx.stroke();
+    function drawSceneObjectsAndWorker(currentPose, bioMetrics, scene) {
+        const { cx, cy, scale } = scene;
+        const toScreen = (pt) => ({
+            x: cx + pt.x * scale,
+            y: cy + pt.y * scale
+        });
+
+        // Solve IK joints in base coordinates, then transform to screen
+        const kneeBase = solveTwoBoneIK(
+            currentPose.hip,
+            currentPose.ankle,
+            BONES.thigh,
+            BONES.shin,
+            -1
+        );
+        const elbowBase = solveTwoBoneIK(
+            currentPose.shoulder,
+            currentPose.hand,
+            BONES.upperArm,
+            BONES.forearm,
+            +1
+        );
+
+        const hip = toScreen(currentPose.hip);
+        const knee = toScreen(kneeBase);
+        const ankle = toScreen(currentPose.ankle);
+        const shoulder = toScreen(currentPose.shoulder);
+        const elbow = toScreen(elbowBase);
+        const hand = toScreen(currentPose.hand);
+        const head = toScreen(currentPose.head);
+
+        // Spine Bezier control point (curves posteriorly during stoop flexion)
+        const midSpineBase = {
+            x: (currentPose.hip.x + currentPose.shoulder.x) / 2 - currentPose.spineBend * 14,
+            y: (currentPose.hip.y + currentPose.shoulder.y) / 2 - currentPose.spineBend * 10
         };
+        const spineCtrl = toScreen(midSpineBase);
 
-        // Back (Left) Leg
-        drawLimb(hipX - 10, hipY, kneeX - 15, kneeY - 10, 18, '#444');
-        drawLimb(kneeX - 15, kneeY - 10, footX - 15, footY, 16, '#444');
-
-        // Exo Back Struts
-        if (exoActive) {
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = '#00f3ff';
-            drawLimb(hipX - 15, hipY, kneeX - 20, kneeY - 10, 8, '#0088aa');
-            drawLimb(kneeX - 20, kneeY - 10, footX - 20, footY, 8, '#0088aa');
-            ctx.shadowBlur = 0;
-        }
-
-        // Torso & Spine Stress Indicator
-        const strainColor = getCompressionColor(spinalCompression);
-        drawLimb(hipX, hipY, shoulderX, shoulderY, 35, '#ddd');
-        drawLimb(hipX, hipY, shoulderX, shoulderY, 8, strainColor);
-
-        // Head
-        ctx.fillStyle = '#eee';
+        // Contact floor shadow for worker
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
         ctx.beginPath();
-        ctx.arc(headX, headY, 22, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#333';
-        ctx.beginPath();
-        ctx.arc(headX + 12, headY - 5, 3, 0, Math.PI * 2);
+        ctx.ellipse(ankle.x + 4 * scale, cy + 2, 34 * scale, 6 * scale, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Front (Right) Leg
-        drawLimb(hipX, hipY, kneeX, kneeY, 20, '#ccc');
-        drawLimb(kneeX, kneeY, footX, footY, 18, '#ccc');
-
-        // Arm
-        drawLimb(shoulderX, shoulderY, handX, handY, 16, '#ccc');
-
-        // Exo Front Frame & Actuators
-        if (exoActive) {
-            ctx.shadowBlur = 15;
-            ctx.shadowColor = '#00f3ff';
-            drawLimb(hipX - 18, hipY, shoulderX - 18, shoulderY - 8, 10, '#00f3ff');
-            drawLimb(hipX - 5, hipY, kneeX - 5, kneeY, 10, '#00f3ff');
-            drawLimb(kneeX - 5, kneeY, footX - 5, footY, 10, '#00f3ff');
-
-            ctx.fillStyle = '#000';
-            ctx.strokeStyle = '#00f3ff';
-            ctx.lineWidth = 2;
-            [
-                { x: hipX - 5, y: hipY },
-                { x: kneeX - 5, y: kneeY },
-                { x: shoulderX - 18, y: shoulderY - 8 }
-            ].forEach((p) => {
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-            });
-            ctx.shadowBlur = 0;
-        }
-    }
-
-    function interpolatePose(p1, p2, t) {
-        const p = {};
-        for (const key in p1) {
-            p[key] = {
-                x: p1[key].x + (p2[key].x - p1[key].x) * t,
-                y: p1[key].y + (p2[key].y - p1[key].y) * t
-            };
-        }
-        return p;
-    }
-
-    function easeInOutQuad(t) {
-        return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
-    }
-
-    function drawBox(currentPose) {
-        const cx = width / 2;
-        const cy = height - 100;
-        const boxSize = liftWeight === 50 ? 68 : 50;
+        // Box geometry & screen coords
+        const boxSize = (liftWeight === 50 ? 64 : 48) * scale;
         const targetDown = liftTechnique === 'STOOP' ? poseStoop : poseSquat;
-
-        // Resting floor box position aligned with target grasp hands
-        const floorBoxX = cx + targetDown.hand.x - 10;
+        const floorBoxX = cx + (targetDown.hand.x - 10) * scale;
         const floorBoxY = cy - boxSize;
 
         let boxX = floorBoxX;
         let boxY = floorBoxY;
-
-        if (isCarryingLoad()) {
-            const deltaX = currentPose.hand.x - targetDown.hand.x;
-            const deltaY = currentPose.hand.y - targetDown.hand.y;
-            boxX = floorBoxX + deltaX;
-            boxY = floorBoxY + deltaY;
+        if (bioMetrics.carryingLoad) {
+            boxX = floorBoxX + (currentPose.hand.x - targetDown.hand.x) * scale;
+            boxY = floorBoxY + (currentPose.hand.y - targetDown.hand.y) * scale;
         }
 
-        ctx.fillStyle = liftWeight === 50 ? '#ff4444' : '#e6a800';
+        // Box shadow on floor (shrinks & softens as box rises)
+        const boxElevation = Math.max(0, floorBoxY - boxY);
+        const shadowScale = Math.max(0.45, 1 - boxElevation / (180 * scale));
+        ctx.fillStyle = `rgba(0, 0, 0, ${0.42 * shadowScale})`;
+        ctx.beginPath();
+        ctx.ellipse(
+            boxX + boxSize / 2 + 4 * scale,
+            cy + 2,
+            (boxSize * 0.65) * shadowScale,
+            5 * scale * shadowScale,
+            0,
+            0,
+            Math.PI * 2
+        );
+        ctx.fill();
+
+        // 1. Far (Left) Leg + Boot + Far Arm
+        const backOffset = -10 * scale;
+        drawLimb(hip.x + backOffset * 0.6, hip.y, knee.x + backOffset, knee.y - 4 * scale, 16 * scale, '#3b4254');
+        drawLimb(knee.x + backOffset, knee.y - 4 * scale, ankle.x + backOffset, ankle.y, 14 * scale, '#3b4254');
+        drawBoot({ x: ankle.x + backOffset, y: ankle.y }, scale, '#242936');
+
+        drawLimb(shoulder.x + backOffset * 0.4, shoulder.y, elbow.x + backOffset * 0.5, elbow.y - 3 * scale, 13 * scale, '#555e70');
+        drawLimb(elbow.x + backOffset * 0.5, elbow.y - 3 * scale, hand.x + backOffset * 0.3, hand.y, 11 * scale, '#555e70');
+
+        // 2. Exoskeleton Far Strut
+        if (exoActive) {
+            ctx.save();
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = '#00f3ff';
+            drawLimb(hip.x + backOffset * 0.8, hip.y, knee.x + backOffset * 1.2, knee.y - 4 * scale, 6 * scale, '#0088aa');
+            drawLimb(knee.x + backOffset * 1.2, knee.y - 4 * scale, ankle.x + backOffset * 1.2, ankle.y, 5 * scale, '#0088aa');
+            ctx.restore();
+        }
+
+        // 3. Torso Jacket + Curved Spine Strain Overlay
+        const strainColor = getCompressionColor(spinalCompression);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 30 * scale;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(hip.x, hip.y);
+        ctx.quadraticCurveTo(spineCtrl.x, spineCtrl.y, shoulder.x, shoulder.y);
+        ctx.stroke();
+
+        // High-visibility safety vest accent
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+        ctx.lineWidth = 22 * scale;
+        ctx.beginPath();
+        ctx.moveTo(hip.x, hip.y);
+        ctx.quadraticCurveTo(spineCtrl.x, spineCtrl.y, shoulder.x, shoulder.y);
+        ctx.stroke();
+
+        // Spinal column & 5 segmented vertebrae dots along Bezier
+        ctx.strokeStyle = strainColor;
+        ctx.lineWidth = 7 * scale;
+        ctx.beginPath();
+        ctx.moveTo(hip.x, hip.y);
+        ctx.quadraticCurveTo(spineCtrl.x, spineCtrl.y, shoulder.x, shoulder.y);
+        ctx.stroke();
+
+        for (let i = 0; i <= 4; i++) {
+            const u = i / 4;
+            const vx = (1 - u) * (1 - u) * hip.x + 2 * (1 - u) * u * spineCtrl.x + u * u * shoulder.x;
+            const vy = (1 - u) * (1 - u) * hip.y + 2 * (1 - u) * u * spineCtrl.y + u * u * shoulder.y;
+            ctx.fillStyle = i === 0 ? '#ffffff' : strainColor;
+            ctx.beginPath();
+            ctx.arc(vx, vy, (i === 0 ? 4.5 : 3) * scale, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // L5/S1 Disc Stress Halo when above NIOSH AL
+        if (spinalCompression > NIOSH_AL) {
+            const pulse = 0.5 + 0.5 * Math.sin(elapsedSec * 9);
+            ctx.fillStyle = `rgba(255, 68, 68, ${0.22 + 0.25 * pulse})`;
+            ctx.beginPath();
+            ctx.arc(hip.x, hip.y, (16 + 6 * pulse) * scale, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 4. Neck, Head & Safety Hard Hat
+        drawLimb(shoulder.x, shoulder.y, head.x, head.y + 8 * scale, 12 * scale, '#cbd5e1');
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(head.x, head.y, 18 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Eye / orientation dot
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(head.x + 10 * scale, head.y - 2 * scale, 2.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Safety Helmet
+        const headAngle = Math.atan2(head.y - shoulder.y, head.x - shoulder.x) + Math.PI / 2;
+        ctx.save();
+        ctx.translate(head.x, head.y);
+        ctx.rotate(headAngle * 0.45);
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(0, -3 * scale, 20 * scale, Math.PI, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(-20 * scale, -4 * scale, 45 * scale, 5 * scale); // Brim
+        ctx.restore();
+
+        // 5. Near (Right) Leg & Boot
+        drawLimb(hip.x, hip.y, knee.x, knee.y, 18 * scale, '#94a3b8');
+        drawLimb(knee.x, knee.y, ankle.x, ankle.y, 15 * scale, '#94a3b8');
+        drawBoot(ankle, scale, '#334155');
+
+        // 6. Box (drawn behind near arm so worker visibly holds it)
+        drawBoxShape(boxX, boxY, boxSize, scale);
+
+        // 7. Near (Right) 2-Segment Arm + Glove
+        drawLimb(shoulder.x, shoulder.y, elbow.x, elbow.y, 14 * scale, '#cbd5e1');
+        drawLimb(elbow.x, elbow.y, hand.x, hand.y, 12 * scale, '#cbd5e1');
+        ctx.fillStyle = '#00f3ff';
+        ctx.beginPath();
+        ctx.arc(hand.x, hand.y, 7 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 8. Near-side Exoskeleton Frame, Dorsal Spring & Hip Actuator
+        if (exoActive) {
+            ctx.save();
+            ctx.shadowBlur = 14;
+            ctx.shadowColor = '#00f3ff';
+
+            // Dorsal back frame curving outside the spine
+            const exoBackCtrl = { x: spineCtrl.x - 16 * scale, y: spineCtrl.y - 6 * scale };
+            ctx.strokeStyle = '#00f3ff';
+            ctx.lineWidth = 8 * scale;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(hip.x - 12 * scale, hip.y);
+            ctx.quadraticCurveTo(exoBackCtrl.x, exoBackCtrl.y, shoulder.x - 14 * scale, shoulder.y - 4 * scale);
+            ctx.stroke();
+
+            // Chest harness & thigh cuff struts
+            drawLimb(shoulder.x - 14 * scale, shoulder.y - 4 * scale, shoulder.x + 8 * scale, shoulder.y + 8 * scale, 5 * scale, '#38bdf8');
+            drawLimb(hip.x - 6 * scale, hip.y, knee.x - 4 * scale, knee.y, 8 * scale, '#00f3ff');
+            drawLimb(knee.x - 4 * scale, knee.y, ankle.x - 4 * scale, ankle.y, 7 * scale, '#00f3ff');
+
+            // Motorized / Spring Joint Nodes
+            [
+                { pt: { x: hip.x - 8 * scale, y: hip.y }, r: 10 * scale },
+                { pt: { x: knee.x - 4 * scale, y: knee.y }, r: 7 * scale },
+                { pt: { x: shoulder.x - 14 * scale, y: shoulder.y - 4 * scale }, r: 7 * scale }
+            ].forEach(({ pt, r }) => {
+                ctx.fillStyle = '#06121f';
+                ctx.strokeStyle = '#00f3ff';
+                ctx.lineWidth = 2.5 * scale;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            });
+
+            // Live Assistive Extension Torque Arc at Hip Actuator
+            if (lastExoAssistNm > 4) {
+                const arcRadius = 22 * scale;
+                const spin = (elapsedSec * 3) % (Math.PI * 2);
+                ctx.strokeStyle = '#4ade80';
+                ctx.lineWidth = 3 * scale;
+                ctx.beginPath();
+                ctx.arc(hip.x - 8 * scale, hip.y, arcRadius, -Math.PI * 0.85 + spin * 0.05, -Math.PI * 0.25 + spin * 0.05);
+                ctx.stroke();
+
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#4ade80';
+                ctx.font = `700 ${Math.round(11 * scale)}px Inter, sans-serif`;
+                ctx.textAlign = 'right';
+                ctx.fillText(`+${Math.round(lastExoAssistNm)} N·m Assist`, hip.x - 24 * scale, hip.y - 22 * scale);
+            }
+            ctx.restore();
+        }
+
+        // 9. Moment Arm Lever Indicator (L5/S1 hip to Load horizontal line during carry)
+        if (bioMetrics.carryingLoad) {
+            const boxCenterX = boxX + boxSize / 2;
+            const refY = hip.y;
+            ctx.save();
+            ctx.setLineDash([5, 4]);
+            ctx.strokeStyle = 'rgba(250, 204, 21, 0.7)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(hip.x, refY);
+            ctx.lineTo(boxCenterX, refY);
+            ctx.lineTo(boxCenterX, boxY + boxSize / 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#facc15';
+            ctx.font = `600 ${Math.round(11 * scale)}px Inter, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.fillText(
+                `H = ${Math.round(bioMetrics.horizontalLoadArmM * 100)} cm`,
+                (hip.x + boxCenterX) / 2,
+                refY - 10 * scale
+            );
+            ctx.restore();
+        }
+    }
+
+    function drawBoxShape(boxX, boxY, boxSize, scale) {
+        ctx.fillStyle = liftWeight === 50 ? '#ef4444' : '#eab308';
         ctx.fillRect(boxX, boxY, boxSize, boxSize);
 
-        // 3D sides
-        ctx.fillStyle = liftWeight === 50 ? '#cc0000' : '#c99200';
+        // Side depth panels
+        const d = 10 * scale;
+        ctx.fillStyle = liftWeight === 50 ? '#b91c1c' : '#a16207';
         ctx.beginPath();
         ctx.moveTo(boxX, boxY + boxSize);
-        ctx.lineTo(boxX + 10, boxY + boxSize - 10);
-        ctx.lineTo(boxX + boxSize + 10, boxY + boxSize - 10);
+        ctx.lineTo(boxX + d, boxY + boxSize - d);
+        ctx.lineTo(boxX + boxSize + d, boxY + boxSize - d);
         ctx.lineTo(boxX + boxSize, boxY + boxSize);
+        ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = liftWeight === 50 ? '#ff6666' : '#ffcc00';
+        ctx.fillStyle = liftWeight === 50 ? '#f87171' : '#fde047';
         ctx.beginPath();
         ctx.moveTo(boxX + boxSize, boxY);
-        ctx.lineTo(boxX + boxSize + 10, boxY - 10);
-        ctx.lineTo(boxX + boxSize + 10, boxY + boxSize - 10);
+        ctx.lineTo(boxX + boxSize + d, boxY - d);
+        ctx.lineTo(boxX + boxSize + d, boxY + boxSize - d);
         ctx.lineTo(boxX + boxSize, boxY + boxSize);
+        ctx.closePath();
         ctx.fill();
 
-        // Centered Label
-        ctx.fillStyle = '#000';
-        ctx.font = 'bold 14px Inter, sans-serif';
+        // Top rim highlight
+        ctx.fillStyle = liftWeight === 50 ? '#fca5a5' : '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(boxX, boxY);
+        ctx.lineTo(boxX + d, boxY - d);
+        ctx.lineTo(boxX + boxSize + d, boxY - d);
+        ctx.lineTo(boxX + boxSize, boxY);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#09090b';
+        ctx.font = `bold ${Math.round(14 * scale)}px Inter, sans-serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(`${liftWeight}kg`, boxX + boxSize / 2, boxY + boxSize / 2);
     }
 
-    function drawHUD(currentPose) {
-        const dxTrunk = currentPose.shoulder.x - currentPose.hip.x;
-        const dyTrunk = -(currentPose.shoulder.y - currentPose.hip.y);
-        const trunkDeg = Math.round((Math.atan2(dxTrunk, Math.max(1e-3, dyTrunk)) * 180) / Math.PI);
+    function drawHUD(bioMetrics) {
+        const trunkDeg = Math.round((bioMetrics.trunkAngleRad * 180) / Math.PI);
 
-        // Phase & Trunk Angle badge
-        ctx.fillStyle = 'rgba(10, 14, 24, 0.72)';
+        ctx.fillStyle = 'rgba(10, 14, 24, 0.76)';
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.roundRect(16, 16, 220, 56, 12);
+        ctx.roundRect(16, 16, 236, 60, 12);
         ctx.fill();
         ctx.stroke();
 
@@ -516,7 +790,7 @@ if (typeof document !== 'undefined') {
 
         ctx.fillStyle = '#00f3ff';
         ctx.font = '700 14px Inter, sans-serif';
-        ctx.fillText(`Trunk Flexion: ${Math.max(0, trunkDeg)}°`, 28, 45);
+        ctx.fillText(`Trunk: ${trunkDeg}°  |  L5/S1: ${Math.round(spinalCompression)} N`, 28, 46);
 
         if (spinalCompression > NIOSH_AL) {
             const grad = ctx.createRadialGradient(
@@ -532,15 +806,28 @@ if (typeof document !== 'undefined') {
             ctx.fillStyle = grad;
             ctx.fillRect(0, 0, width, height);
 
-            ctx.fillStyle = '#ff4444';
-            ctx.font = 'bold 20px Inter, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
             const msg =
                 spinalCompression > NIOSH_MPL
-                    ? 'CRITICAL: EXCEEDS 6,400 N NIOSH MPL'
-                    : 'HIGH SPINAL LOAD (> 3,400 N NIOSH AL)';
-            ctx.fillText(msg, width / 2, 42);
+                    ? 'CRITICAL: EXCEEDS 6,400 N MPL'
+                    : 'HIGH SPINAL LOAD (> 3,400 N AL)';
+
+            ctx.font = 'bold 14px Inter, sans-serif';
+            const badgeW = Math.min(width - 32, ctx.measureText(msg).width + 28);
+            const badgeX = width >= 560 ? width - badgeW - 16 : 16;
+            const badgeY = width >= 560 ? 16 : 84;
+
+            ctx.fillStyle = 'rgba(127, 29, 29, 0.85)';
+            ctx.strokeStyle = 'rgba(248, 113, 113, 0.8)';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.roundRect(badgeX, badgeY, badgeW, 38, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#fecaca';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(msg, badgeX + badgeW / 2, badgeY + 19);
         }
     }
 
@@ -553,12 +840,12 @@ if (typeof document !== 'undefined') {
 
         updateAnimation(dtSec);
         const currentPose = getCurrentPose();
-        calculateStrain(currentPose, dtSec);
+        const bioMetrics = calculateStrain(currentPose, dtSec);
+        const scene = getSceneTransform();
 
-        drawFloor();
-        drawSkeleton(currentPose);
-        drawBox(currentPose);
-        drawHUD(currentPose);
+        drawFloor(scene);
+        drawSceneObjectsAndWorker(currentPose, bioMetrics, scene);
+        drawHUD(bioMetrics);
 
         requestAnimationFrame(animate);
     }

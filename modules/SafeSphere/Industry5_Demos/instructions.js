@@ -15,17 +15,16 @@ document.addEventListener('DOMContentLoaded', () => {
         setTimeout(showHelp, 500); // Auto-show after delay
     }
 
-    // 3. Setup Cursor Hint (if defined)
+    // 3. Setup Cursor Hint (auto-dismisses on click or timeout if present)
     const hintEl = document.getElementById('cursorHint');
     if (hintEl) {
         document.addEventListener('mousemove', (e) => {
+            if (!hintEl.classList.contains('visible')) return;
             hintEl.style.left = e.clientX + 'px';
             hintEl.style.top = e.clientY + 'px';
-
-            // Show hint only on canvas or specific areas if needed
-            // For now, simple visibility toggle based on movement or specific targets
-            // We'll let the specific demo JS toggle the 'visible' class if needed
-            // Or just always show it if it's a "Click to X" demo
+        });
+        document.addEventListener('click', () => {
+            hintEl.classList.remove('visible');
         });
     }
 });
@@ -43,9 +42,12 @@ function closeHelp() {
     const modal = document.getElementById('helpModal');
     if (modal) modal.classList.remove('active');
 
-    // Show hint when modal closes
+    // Briefly show hint when modal closes, then auto-hide after 3 seconds
     const hint = document.getElementById('cursorHint');
-    if (hint) hint.classList.add('visible');
+    if (hint) {
+        hint.classList.add('visible');
+        setTimeout(() => hint.classList.remove('visible'), 3000);
+    }
 
     // Check "Don't show again"
     const checkbox = document.getElementById('dontShowAgain');

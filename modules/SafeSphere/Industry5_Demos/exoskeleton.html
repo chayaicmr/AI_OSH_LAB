@@ -172,8 +172,11 @@
                 <h3>🦿 Biomechanics</h3>
 
                 <!-- Exo Toggle -->
-                <div class="toggle-switch" id="exoToggle" onclick="toggleExo()">
-                    <span class="switch-label">Exoskeleton Support</span>
+                <div class="toggle-switch" id="exoToggle" onclick="toggleExo()" title="Toggle Exoskeleton Support to see biomechanical effect">
+                    <div>
+                        <span class="switch-label">Exoskeleton Support</span>
+                        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem;">Toggle to see assistive effect</div>
+                    </div>
                     <span class="switch-status">OFF</span>
                 </div>
 
@@ -285,9 +288,6 @@
             </div>
         </div>
     </div>
-
-    <!-- Cursor Hint -->
-    <div id="cursorHint" class="cursor-hint">Toggle Exo to see effect</div>
 
     <script src="instructions.js"></script>
     <script src="exoskeleton.js"></script>
