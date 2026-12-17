@@ -1,186 +1,626 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Upload, X, Play, Pause } from 'lucide-react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { Upload, X, Play, Pause, ScanSearch, RotateCcw } from 'lucide-react';
 import { Pose, POSE_CONNECTIONS } from '@mediapipe/pose';
 import { drawConnectors, drawLandmarks } from '@mediapipe/drawing_utils';
-import { calculateRULAScore } from '../utils/rula';
-import { calculateREBAScore } from '../utils/reba';
+import { calculateRULAScore, getRULAActionDecision } from '../utils/rula';
+import { calculateREBAScore, getREBAActionDecision } from '../utils/reba';
+import { ErgonomicTemporalTracker } from '../utils/temporalTracker';
+import ErgonomicControls, {
+  DEFAULT_TASK_OPTIONS,
+  buildScoringOptions,
+} from './ErgonomicControls';
+import ScorePanel from './ScorePanel';
+
+const formatTime = (sec) => {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const mins = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${mins}:${String(rem).padStart(2, '0')}`;
+};
 
 const FileUpload = ({ mode = 'rula' }) => {
-    const [file, setFile] = useState(null);
-    const [preview, setPreview] = useState(null);
-    const [isVideo, setIsVideo] = useState(false);
-    const [analyzing, setAnalyzing] = useState(false);
-    const [score, setScore] = useState(null);
-    const [side, setSide] = useState('right');
+  const [file, setFile] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const [isVideo, setIsVideo] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [scanProgress, setScanProgress] = useState(0);
+  const [scanningVideo, setScanningVideo] = useState(false);
+  const [videoReport, setVideoReport] = useState(null);
+  const [taskOptions, setTaskOptions] = useState(DEFAULT_TASK_OPTIONS);
+  const [result, setResult] = useState(null);
+  const [temporalStats, setTemporalStats] = useState(null);
+  const [errorMsg, setErrorMsg] = useState('');
 
-    const videoRef = useRef(null);
-    const canvasRef = useRef(null);
-    const imageRef = useRef(null);
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  const imageRef = useRef(null);
+  const poseRef = useRef(null);
+  const posePromiseResolveRef = useRef(null);
+  const rafRef = useRef(null);
+  const isSendingRef = useRef(false);
+  const scanCancelledRef = useRef(false);
+  const cachedImagePoseRef = useRef(null);
+  const trackerRef = useRef(new ErgonomicTemporalTracker());
 
-    const handleDrop = (e) => {
-        e.preventDefault();
-        const droppedFile = e.dataTransfer.files[0];
-        if (droppedFile) processFile(droppedFile);
+  const modeRef = useRef(mode);
+  const taskOptionsRef = useRef(taskOptions);
+
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
+
+  useEffect(() => {
+    taskOptionsRef.current = taskOptions;
+  }, [taskOptions]);
+
+  // Initialize single shared Pose instance
+  useEffect(() => {
+    const pose = new Pose({
+      locateFile: (fileName) =>
+        `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${fileName}`,
+    });
+    pose.setOptions({
+      modelComplexity: 1,
+      smoothLandmarks: true,
+      enableSegmentation: false,
+      minDetectionConfidence: 0.5,
+      minTrackingConfidence: 0.5,
+    });
+    pose.onResults((results) => {
+      if (posePromiseResolveRef.current) {
+        const resolve = posePromiseResolveRef.current;
+        posePromiseResolveRef.current = null;
+        resolve(results);
+      }
+    });
+    poseRef.current = pose;
+
+    return () => {
+      scanCancelledRef.current = true;
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (poseRef.current) {
+        poseRef.current.close();
+        poseRef.current = null;
+      }
     };
+  }, []);
 
-    const handleFileSelect = (e) => {
-        const selectedFile = e.target.files[0];
-        if (selectedFile) processFile(selectedFile);
+  // Revoke object URL on change or unmount
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
     };
+  }, [preview]);
 
-    const processFile = (file) => {
-        setFile(file);
-        const objectUrl = URL.createObjectURL(file);
-        setPreview(objectUrl);
-        setIsVideo(file.type.startsWith('video/'));
-        setScore(null);
+  const sendToPose = useCallback(async (mediaElement) => {
+    if (!poseRef.current) throw new Error('Pose engine is not initialized.');
+    return new Promise((resolve, reject) => {
+      posePromiseResolveRef.current = resolve;
+      poseRef.current.send({ image: mediaElement }).catch((err) => {
+        posePromiseResolveRef.current = null;
+        reject(err);
+      });
+    });
+  }, []);
 
-        // Reset canvas
-        if (canvasRef.current) {
-            const ctx = canvasRef.current.getContext('2d');
-            ctx.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+  const drawAndScore = useCallback((results, width, height, timestampMs = null) => {
+    if (!canvasRef.current) return null;
+    const canvas = canvasRef.current;
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.clearRect(0, 0, width, height);
+    ctx.drawImage(results.image, 0, 0, width, height);
+
+    if (!results.poseLandmarks) {
+      ctx.restore();
+      setResult(null);
+      return null;
+    }
+
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = '#00f3ff';
+    drawConnectors(ctx, results.poseLandmarks, POSE_CONNECTIONS, {
+      color: '#00f3ff',
+      lineWidth: 3,
+    });
+    ctx.shadowColor = '#ff00ff';
+    drawLandmarks(ctx, results.poseLandmarks, {
+      color: '#ff00ff',
+      lineWidth: 1.5,
+      radius: 3.5,
+    });
+    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    const currentMode = modeRef.current;
+    const opts = taskOptionsRef.current;
+    const aspectRatio = height > 0 ? width / height : 16 / 9;
+
+    const baseScoringOpts = buildScoringOptions(currentMode, opts, null);
+    const baseScore =
+      currentMode === 'rula'
+        ? calculateRULAScore(results.poseLandmarks, opts.side, {
+            ...baseScoringOpts,
+            worldLandmarks: results.poseWorldLandmarks,
+            aspectRatio,
+          })
+        : calculateREBAScore(results.poseLandmarks, opts.side, {
+            ...baseScoringOpts,
+            worldLandmarks: results.poseWorldLandmarks,
+            aspectRatio,
+          });
+
+    let tStats = null;
+    if (timestampMs !== null) {
+      tStats = trackerRef.current.update(
+        baseScore.angles,
+        baseScore.score,
+        baseScore.actionLevel,
+        timestampMs
+      );
+      setTemporalStats(tStats);
+    }
+
+    const finalScoringOpts = buildScoringOptions(currentMode, opts, tStats);
+    const evaluated =
+      currentMode === 'rula'
+        ? calculateRULAScore(results.poseLandmarks, opts.side, {
+            ...finalScoringOpts,
+            worldLandmarks: results.poseWorldLandmarks,
+            aspectRatio,
+          })
+        : calculateREBAScore(results.poseLandmarks, opts.side, {
+            ...finalScoringOpts,
+            worldLandmarks: results.poseWorldLandmarks,
+            aspectRatio,
+          });
+
+    setResult(evaluated);
+    return evaluated;
+  }, []);
+
+  // Re-evaluate cached image landmarks immediately when mode or taskOptions change
+  useEffect(() => {
+    if (!isVideo && cachedImagePoseRef.current) {
+      const { results, width, height } = cachedImagePoseRef.current;
+      drawAndScore(results, width, height, null);
+    }
+  }, [mode, taskOptions, isVideo, drawAndScore]);
+
+  const processFile = (selected) => {
+    scanCancelledRef.current = true;
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+
+    if (preview) URL.revokeObjectURL(preview);
+    const objectUrl = URL.createObjectURL(selected);
+    const videoFlag = selected.type.startsWith('video/');
+
+    setFile(selected);
+    setPreview(objectUrl);
+    setIsVideo(videoFlag);
+    setResult(null);
+    setTemporalStats(null);
+    setVideoReport(null);
+    setScanProgress(0);
+    setScanningVideo(false);
+    setIsPlaying(false);
+    setErrorMsg('');
+    cachedImagePoseRef.current = null;
+    trackerRef.current.reset();
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    const droppedFile = e.dataTransfer.files[0];
+    if (droppedFile) processFile(droppedFile);
+  };
+
+  const handleFileSelect = (e) => {
+    const selectedFile = e.target.files[0];
+    if (selectedFile) processFile(selectedFile);
+  };
+
+  const clearFile = () => {
+    scanCancelledRef.current = true;
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    if (preview) URL.revokeObjectURL(preview);
+    setFile(null);
+    setPreview(null);
+    setIsVideo(false);
+    setResult(null);
+    setTemporalStats(null);
+    setVideoReport(null);
+    setScanProgress(0);
+    setScanningVideo(false);
+    setIsPlaying(false);
+    setErrorMsg('');
+    cachedImagePoseRef.current = null;
+  };
+
+  // Draw initial preview frame for image or video
+  const handleImageLoad = () => {
+    if (!imageRef.current || !canvasRef.current) return;
+    const img = imageRef.current;
+    canvasRef.current.width = img.naturalWidth;
+    canvasRef.current.height = img.naturalHeight;
+    const ctx = canvasRef.current.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+  };
+
+  const handleVideoLoadedData = () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    const video = videoRef.current;
+    canvasRef.current.width = video.videoWidth || 1280;
+    canvasRef.current.height = video.videoHeight || 720;
+    const ctx = canvasRef.current.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvasRef.current.width, canvasRef.current.height);
+  };
+
+  const analyzeImage = async () => {
+    if (!imageRef.current) return;
+    setAnalyzing(true);
+    setErrorMsg('');
+    try {
+      const results = await sendToPose(imageRef.current);
+      const width = imageRef.current.naturalWidth;
+      const height = imageRef.current.naturalHeight;
+      cachedImagePoseRef.current = { results, width, height };
+      const scored = drawAndScore(results, width, height, null);
+      if (!scored) {
+        setErrorMsg('No human pose detected in this image. Try a clearer full/upper-body view.');
+      }
+    } catch (err) {
+      setErrorMsg(err?.message || 'Failed to analyze image.');
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  // Live playback analysis loop for uploaded video
+  const playbackLoop = useCallback(async () => {
+    const video = videoRef.current;
+    if (!video || video.paused || video.ended || scanningVideo) {
+      setIsPlaying(false);
+      return;
+    }
+
+    if (video.readyState >= 2 && !isSendingRef.current) {
+      isSendingRef.current = true;
+      try {
+        const results = await sendToPose(video);
+        drawAndScore(
+          results,
+          video.videoWidth,
+          video.videoHeight,
+          video.currentTime * 1000
+        );
+      } catch (err) {
+        console.error('Video frame error:', err);
+      } finally {
+        isSendingRef.current = false;
+      }
+    }
+
+    rafRef.current = requestAnimationFrame(playbackLoop);
+  }, [drawAndScore, scanningVideo, sendToPose]);
+
+  const togglePlayVideo = () => {
+    const video = videoRef.current;
+    if (!video || scanningVideo) return;
+
+    if (video.paused || video.ended) {
+      if (video.ended) {
+        video.currentTime = 0;
+        trackerRef.current.reset();
+      }
+      video.play();
+      setIsPlaying(true);
+      rafRef.current = requestAnimationFrame(playbackLoop);
+    } else {
+      video.pause();
+      setIsPlaying(false);
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    }
+  };
+
+  // Full frame-by-frame scan across the entire video duration
+  const scanFullVideo = async () => {
+    const video = videoRef.current;
+    if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return;
+
+    video.pause();
+    setIsPlaying(false);
+    if (rafRef.current) cancelAnimationFrame(rafRef.current);
+
+    scanCancelledRef.current = false;
+    setScanningVideo(true);
+    setScanProgress(0);
+    setVideoReport(null);
+    setErrorMsg('');
+    trackerRef.current.reset();
+
+    const duration = video.duration;
+    // Sample at ~5 fps, capped at 250 steps so long videos finish promptly
+    const maxSamples = 250;
+    const stepSec = Math.max(0.2, duration / maxSamples);
+    const totalSteps = Math.max(1, Math.ceil(duration / stepSec));
+
+    let peakScore = 0;
+    let peakTimeSec = 0;
+    let detectedFrames = 0;
+    let scoreSum = 0;
+    const levelCounts = {};
+
+    const seekTo = (timeSec) =>
+      new Promise((resolve) => {
+        const onSeeked = () => {
+          video.removeEventListener('seeked', onSeeked);
+          resolve();
+        };
+        video.addEventListener('seeked', onSeeked, { once: true });
+        video.currentTime = Math.min(duration, timeSec);
+      });
+
+    try {
+      for (let i = 0; i <= totalSteps; i++) {
+        if (scanCancelledRef.current) break;
+
+        const targetTime = Math.min(duration, i * stepSec);
+        await seekTo(targetTime);
+        if (scanCancelledRef.current) break;
+
+        const results = await sendToPose(video);
+        const scored = drawAndScore(
+          results,
+          video.videoWidth,
+          video.videoHeight,
+          targetTime * 1000
+        );
+
+        if (scored && scored.score > 0) {
+          detectedFrames += 1;
+          scoreSum += scored.score;
+          if (scored.score > peakScore) {
+            peakScore = scored.score;
+            peakTimeSec = targetTime;
+          }
+          const lvl = scored.actionLevel;
+          levelCounts[lvl] = (levelCounts[lvl] || 0) + 1;
         }
-    };
 
-    useEffect(() => {
-        // Draw initial preview on canvas when loaded
-        if (file && !analyzing && canvasRef.current) {
-            const img = new Image();
-            img.src = preview;
-            img.onload = () => {
-                if (canvasRef.current) {
-                    canvasRef.current.width = img.width;
-                    canvasRef.current.height = img.height;
-                    const ctx = canvasRef.current.getContext('2d');
-                    ctx.drawImage(img, 0, 0);
-                }
-            }
+        setScanProgress(Math.min(100, Math.round(((i + 1) / (totalSteps + 1)) * 100)));
+      }
+
+      if (!scanCancelledRef.current) {
+        if (detectedFrames === 0) {
+          setErrorMsg('No human posture detected across the sampled video frames.');
+        } else {
+          const decision =
+            modeRef.current === 'rula'
+              ? getRULAActionDecision(peakScore)
+              : getREBAActionDecision(peakScore);
+
+          setVideoReport({
+            mode: modeRef.current,
+            durationSec: duration,
+            detectedFrames,
+            peakScore,
+            peakTimeSec,
+            avgScore: Number((scoreSum / detectedFrames).toFixed(2)),
+            peakDecision: decision,
+            levelCounts,
+          });
         }
-    }, [preview, file, analyzing]);
+      }
+    } catch (err) {
+      setErrorMsg(err?.message || 'Video scan failed.');
+    } finally {
+      setScanningVideo(false);
+    }
+  };
 
-    const analyzeImage = async () => {
-        if (!imageRef.current) return;
-        setAnalyzing(true);
-
-        const pose = new Pose({ locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}` });
-        pose.setOptions({
-            modelComplexity: 1,
-            smoothLandmarks: true,
-            minDetectionConfidence: 0.5,
-            minTrackingConfidence: 0.5
-        });
-
-        pose.onResults((results) => {
-            drawResults(results);
-            setAnalyzing(false);
-        });
-
-        await pose.send({ image: imageRef.current });
+  const jumpToTimestamp = async (sec) => {
+    const video = videoRef.current;
+    if (!video || scanningVideo) return;
+    video.pause();
+    setIsPlaying(false);
+    const onSeeked = async () => {
+      try {
+        const results = await sendToPose(video);
+        drawAndScore(results, video.videoWidth, video.videoHeight, sec * 1000);
+      } catch (err) {
+        console.error(err);
+      }
     };
+    video.addEventListener('seeked', onSeeked, { once: true });
+    video.currentTime = sec;
+  };
 
-    const drawResults = (results) => {
-        if (!canvasRef.current) return;
-        const canvasCtx = canvasRef.current.getContext('2d');
-        const width = isVideo ? videoRef.current.videoWidth : imageRef.current.naturalWidth;
-        const height = isVideo ? videoRef.current.videoHeight : imageRef.current.naturalHeight;
-
-        canvasRef.current.width = width;
-        canvasRef.current.height = height;
-
-        canvasCtx.save();
-        canvasCtx.clearRect(0, 0, width, height);
-
-        // Draw original image/frame
-        canvasCtx.drawImage(results.image, 0, 0, width, height);
-
-        if (results.poseLandmarks) {
-            // Glow Effect
-            canvasCtx.shadowBlur = 15;
-            canvasCtx.shadowColor = '#00f3ff'; // Neon Cyan
-
-            drawConnectors(canvasCtx, results.poseLandmarks, POSE_CONNECTIONS, { color: '#00f3ff', lineWidth: 4 });
-
-            canvasCtx.shadowColor = '#ff00ff'; // Neon Pink
-            drawLandmarks(canvasCtx, results.poseLandmarks, { color: '#ff00ff', lineWidth: 2, radius: 4 });
-
-            canvasCtx.shadowBlur = 0;
-
-            const currentScore = mode === 'rula'
-                ? calculateRULAScore(results.poseLandmarks, side)
-                : calculateREBAScore(results.poseLandmarks, side);
-            setScore(currentScore);
-        }
-        canvasCtx.restore();
-    };
-
-    return (
-        <div className="max-w-4xl mx-auto p-6 animate-fade-in">
-            {!file ? (
-                <div
-                    className="glass p-12 border-2 border-dashed border-gray-500 rounded-xl text-center cursor-pointer hover:border-cyan-400 transition-colors"
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={handleDrop}
-                    onClick={() => document.getElementById('fileInput').click()}
-                >
-                    <Upload size={48} className="mx-auto mb-4 text-gray-400" />
-                    <h3 className="text-xl font-bold mb-2">Drag & Drop or Click to Upload</h3>
-                    <p className="text-gray-400">Supports Images and Videos</p>
-                    <input
-                        type="file"
-                        id="fileInput"
-                        className="hidden"
-                        accept="image/*,video/*"
-                        onChange={handleFileSelect}
-                    />
-                </div>
-            ) : (
-                <div className="flex flex-col items-center gap-6">
-                    <div className="relative w-full max-h-[60vh] aspect-video bg-black rounded-xl overflow-hidden shadow-2xl flex items-center justify-center">
-                        {isVideo ? (
-                            <video ref={videoRef} src={preview} className="hidden" controls />
-                        ) : (
-                            <img ref={imageRef} src={preview} className="hidden" alt="Upload" />
-                        )}
-                        <canvas ref={canvasRef} className="max-w-full max-h-full object-contain" />
-                    </div>
-
-                    <div className="flex flex-col items-center gap-4">
-                        <div className="flex gap-4">
-                            <button className="btn btn-glass" onClick={() => setFile(null)}>
-                                <X size={18} /> Clear
-                            </button>
-                            {!isVideo && (
-                                <button className="btn btn-primary" onClick={analyzeImage} disabled={analyzing}>
-                                    {analyzing ? 'Analyzing...' : 'Analyze Image'}
-                                </button>
-                            )}
-                            {isVideo && (
-                                <button className="btn btn-primary" onClick={() => alert('Video analysis coming soon')}>
-                                    Analyze Video
-                                </button>
-                            )}
-                        </div>
-                    </div>
-
-                    {score && (
-                        <div className="glass p-6 w-full max-w-md animate-fade-in">
-                            <h3 className="font-bold text-xl mb-2 text-neon-blue">{mode.toUpperCase()} Score</h3>
-                            <div className="flex items-center justify-between mb-4">
-                                <span className="text-4xl font-bold text-neon-pink">{score.score}</span>
-                                <span className="px-3 py-1 rounded-full text-sm font-bold" style={{ backgroundColor: score.color, color: '#000' }}>
-                                    {score.level}
-                                </span>
-                            </div>
-                            <div className="text-sm text-gray-300 border-t border-gray-600 pt-4">
-                                <p className="font-bold text-cyan-400 mb-1">Action Level: {score.actionLevel}</p>
-                                <p>{score.recommendation}</p>
-                            </div>
-                        </div>
-                    )}
-                </div>
-            )}
+  return (
+    <div className="analysis-workspace">
+      {!file ? (
+        <div
+          className="glass upload-dropzone"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={handleDrop}
+          onClick={() => document.getElementById('fileInput').click()}
+        >
+          <Upload size={48} className="text-muted" />
+          <h3 className="text-xl font-bold mt-4">Drag &amp; Drop or Click to Upload</h3>
+          <p className="text-muted mt-2">
+            Supports recorded industrial task Videos (MP4/WebM) and Posture Images (JPG/PNG)
+          </p>
+          <input
+            type="file"
+            id="fileInput"
+            className="hidden"
+            accept="image/*,video/*"
+            onChange={handleFileSelect}
+          />
         </div>
-    );
+      ) : (
+        <>
+          <ErgonomicControls
+            mode={mode}
+            options={taskOptions}
+            onChange={setTaskOptions}
+          />
+
+          <div className="analysis-grid">
+            <div className="flex flex-col gap-4">
+              <div className="video-stage glass-panel">
+                {isVideo ? (
+                  <video
+                    ref={videoRef}
+                    src={preview}
+                    className="hidden"
+                    playsInline
+                    muted
+                    onLoadedData={handleVideoLoadedData}
+                    onEnded={() => setIsPlaying(false)}
+                  />
+                ) : (
+                  <img
+                    ref={imageRef}
+                    src={preview}
+                    className="hidden"
+                    alt="Uploaded posture"
+                    onLoad={handleImageLoad}
+                  />
+                )}
+                <canvas ref={canvasRef} className="stage-canvas" />
+              </div>
+
+              {/* Action Toolbar */}
+              <div className="flex gap-4 flex-wrap items-center justify-center">
+                <button type="button" className="btn btn-glass" onClick={clearFile}>
+                  <X size={18} /> Clear
+                </button>
+
+                {!isVideo ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={analyzeImage}
+                    disabled={analyzing}
+                  >
+                    {analyzing ? 'Analyzing Pose...' : 'Analyze Image'}
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="btn btn-glass"
+                      onClick={togglePlayVideo}
+                      disabled={scanningVideo}
+                    >
+                      {isPlaying ? <Pause size={18} /> : <Play size={18} />}
+                      {isPlaying ? 'Pause Live' : 'Play & Analyze'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={scanFullVideo}
+                      disabled={scanningVideo}
+                    >
+                      <ScanSearch size={18} />
+                      {scanningVideo
+                        ? `Scanning ${scanProgress}%...`
+                        : 'Scan Entire Video'}
+                    </button>
+                    {scanningVideo && (
+                      <button
+                        type="button"
+                        className="btn btn-glass"
+                        onClick={() => {
+                          scanCancelledRef.current = true;
+                        }}
+                      >
+                        <RotateCcw size={16} /> Cancel
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+
+              {scanningVideo && (
+                <div className="progress-track">
+                  <div
+                    className="progress-fill"
+                    style={{ width: `${scanProgress}%` }}
+                  />
+                </div>
+              )}
+
+              {errorMsg && <div className="visibility-warn">{errorMsg}</div>}
+
+              {videoReport && (
+                <div className="glass p-5 animate-fade-in">
+                  <div className="flex items-center justify-between border-b border-white-10 pb-2 mb-3">
+                    <h4 className="font-bold text-neon-blue">
+                      Full Video {videoReport.mode.toUpperCase()} Summary
+                    </h4>
+                    <span className="text-xs text-muted">
+                      {videoReport.detectedFrames} frames analyzed ({formatTime(videoReport.durationSec)})
+                    </span>
+                  </div>
+                  <div className="table-summary-grid">
+                    <div className="mini-stat">
+                      <span className="mini-stat-label">Peak Score</span>
+                      <span
+                        className="mini-stat-val"
+                        style={{ color: videoReport.peakDecision.color }}
+                      >
+                        {videoReport.peakScore}
+                      </span>
+                    </div>
+                    <div className="mini-stat">
+                      <span className="mini-stat-label">Average Score</span>
+                      <span className="mini-stat-val">{videoReport.avgScore}</span>
+                    </div>
+                    <div className="mini-stat">
+                      <span className="mini-stat-label">Peak Action Level</span>
+                      <span
+                        className="mini-stat-val"
+                        style={{ color: videoReport.peakDecision.color }}
+                      >
+                        Level {videoReport.peakDecision.actionLevel}
+                      </span>
+                    </div>
+                    <div className="mini-stat">
+                      <span className="mini-stat-label">Peak At</span>
+                      <button
+                        type="button"
+                        className="link-btn"
+                        onClick={() => jumpToTimestamp(videoReport.peakTimeSec)}
+                      >
+                        {formatTime(videoReport.peakTimeSec)} (Jump)
+                      </button>
+                    </div>
+                  </div>
+                  <p className="text-xs text-gray-300 mt-3">
+                    <strong>Peak Action Decision:</strong> {videoReport.peakDecision.recommendation}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <ScorePanel
+              mode={mode}
+              result={result}
+              temporalStats={isVideo ? temporalStats : null}
+            />
+          </div>
+        </>
+      )}
+    </div>
+  );
 };
 
 export default FileUpload;
