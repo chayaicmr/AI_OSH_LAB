@@ -1,12 +1,14 @@
-// 6-point Eye Aspect Ratio indices (MediaPipe FaceMesh 468/478 landmarks)
-// Order: [outer/inner, topA, topB, inner/outer, bottomB, bottomA]
-const LEFT_EYE_INDICES = [362, 385, 387, 263, 373, 380];
-const RIGHT_EYE_INDICES = [33, 160, 158, 133, 153, 144];
+// MediaPipe FaceMesh eye landmark indices (468/478 topology)
+// Order: [inner/outerCorner, topSideA, topCenter, topSideB, outer/innerCorner, bottomSideB, bottomCenter, bottomSideA]
+const LEFT_EYE_INDICES = [362, 385, 386, 387, 263, 373, 374, 380];
+const RIGHT_EYE_INDICES = [33, 160, 159, 158, 133, 153, 145, 144];
 
+// MediaPipe FaceMesh eyelid margins never collapse to 0 on closure (closed EAR ~0.10-0.16, droopy ~0.17-0.21).
+// Ratios are calibrated relative to the user's open-eye baseline EAR.
 const SENSITIVITY_MAP = {
-    low: { closeRatio: 0.62, openRatio: 0.72 },
-    normal: { closeRatio: 0.68, openRatio: 0.78 },
-    high: { closeRatio: 0.74, openRatio: 0.83 }
+    low: { closeRatio: 0.72, openRatio: 0.80 },
+    normal: { closeRatio: 0.78, openRatio: 0.85 },
+    high: { closeRatio: 0.84, openRatio: 0.90 }
 };
 
 function distance2DAspect(p1, p2, aspectRatio = 1) {
@@ -17,17 +19,23 @@ function distance2DAspect(p1, p2, aspectRatio = 1) {
 }
 
 /**
- * Computes Soukupova & Cech (2016) 6-point Eye Aspect Ratio with aspect-ratio correction.
+ * Computes center-weighted 8-point Eye Aspect Ratio (EAR) with aspect-ratio correction.
+ * Emphasizes the central pupil aperture (2x weight) to capture droopy/sluggish eyelids accurately.
  */
 function compute6PointEAR(landmarks, indices, aspectRatio = 1) {
     if (!landmarks || landmarks.length <= Math.max(...indices)) return 0;
-    const p1 = landmarks[indices[0]];
-    const p2 = landmarks[indices[1]];
-    const p3 = landmarks[indices[2]];
-    const p4 = landmarks[indices[3]];
-    const p5 = landmarks[indices[4]];
-    const p6 = landmarks[indices[5]];
+    if (indices.length === 8) {
+        const [c1, tA, tC, tB, c2, bB, bC, bA] = indices.map((i) => landmarks[i]);
+        const vA = distance2DAspect(tA, bA, aspectRatio);
+        const vC = distance2DAspect(tC, bC, aspectRatio);
+        const vB = distance2DAspect(tB, bB, aspectRatio);
+        const h = distance2DAspect(c1, c2, aspectRatio);
+        if (h < 1e-6) return 0;
+        return (vA + 2 * vC + vB) / (4 * h);
+    }
 
+    // Fallback for classic 6-point array [c1, t1, t2, c2, b2, b1]
+    const [p1, p2, p3, p4, p5, p6] = indices.map((i) => landmarks[i]);
     const v1 = distance2DAspect(p2, p6, aspectRatio);
     const v2 = distance2DAspect(p3, p5, aspectRatio);
     const h = distance2DAspect(p1, p4, aspectRatio);
@@ -37,16 +45,15 @@ function compute6PointEAR(landmarks, indices, aspectRatio = 1) {
 
 /**
  * Computes adaptive gamma + contrast stretch parameters for low-light frames.
- * Returns { boostActive, gamma, blackPoint, whitePoint }
  */
 function computeLowLightParams(meanLuma) {
     if (meanLuma >= 95) {
         return { boostActive: false, gamma: 1.0, blackPoint: 0, whitePoint: 255 };
     }
     const darkness = Math.max(0, Math.min(1, (95 - meanLuma) / 75));
-    const gamma = 1.0 - darkness * 0.52; // down to 0.48 in very dim light
+    const gamma = 1.0 - darkness * 0.52;
     const blackPoint = Math.round(darkness * 8);
-    const whitePoint = Math.round(255 - darkness * 95); // stretch dynamic range
+    const whitePoint = Math.round(255 - darkness * 95);
     return {
         boostActive: true,
         gamma,
@@ -69,11 +76,21 @@ function buildEnhancementLUT({ gamma, blackPoint, whitePoint }) {
 }
 
 /**
- * Evaluates eye closed state using personal baseline EAR and hysteresis.
+ * Computes a robust open-eye baseline EAR from calibration samples (75th percentile, clamped).
+ */
+function computeBaselineEAR(samples) {
+    const valid = samples.filter((v) => v >= 0.19 && v <= 0.50).sort((a, b) => a - b);
+    if (valid.length === 0) return 0.29;
+    const rawBase = valid[Math.floor(valid.length * 0.75)];
+    return Math.max(0.22, Math.min(0.42, rawBase));
+}
+
+/**
+ * Evaluates eye closed/droopy state using personal baseline EAR and hysteresis.
  */
 function evaluateEyeClosure({ ear, baselineEAR, currentlyClosed, sensitivity = 'normal' }) {
     const ratios = SENSITIVITY_MAP[sensitivity] || SENSITIVITY_MAP.normal;
-    const base = baselineEAR > 0.14 ? baselineEAR : 0.30;
+    const base = baselineEAR >= 0.20 ? baselineEAR : 0.29;
     const closeThreshold = base * ratios.closeRatio;
     const openThreshold = base * ratios.openRatio;
 
@@ -83,23 +100,24 @@ function evaluateEyeClosure({ ear, baselineEAR, currentlyClosed, sensitivity = '
 
 /**
  * Computes rolling 60-second Blink Rate (bpm) and PERCLOS (% closed over last 60s).
+ * Requires >= 10s of post-calibration data before flagging PERCLOS fatigue.
  */
-function computeRollingMetrics(blinkTimestamps, closureSamples, nowMs, sessionStartMs) {
+function computeRollingMetrics(blinkTimestamps, closureSamples, nowMs, monitoringStartMs) {
     const cutoff = nowMs - 60000;
     const activeBlinks = blinkTimestamps.filter((t) => t >= cutoff);
     const activeSamples = closureSamples.filter((s) => s.t >= cutoff);
 
-    const elapsedSec = Math.max(1, (nowMs - sessionStartMs) / 1000);
+    const elapsedSec = Math.max(1, (nowMs - monitoringStartMs) / 1000);
     const windowSec = Math.min(60, elapsedSec);
     const bpm = elapsedSec >= 8 ? Math.round((activeBlinks.length / windowSec) * 60) : activeBlinks.length;
 
     let perclos = 0;
-    if (activeSamples.length > 0) {
+    if (activeSamples.length >= 10 && elapsedSec >= 10) {
         const closedCount = activeSamples.reduce((acc, s) => acc + (s.closed ? 1 : 0), 0);
         perclos = Math.round((closedCount / activeSamples.length) * 100);
     }
 
-    return { activeBlinks, activeSamples, bpm, perclos };
+    return { activeBlinks, activeSamples, bpm, perclos, elapsedSec };
 }
 
 if (typeof document !== 'undefined') {
@@ -153,16 +171,22 @@ if (typeof document !== 'undefined') {
     let rafId = null;
     let backgroundInterval = null;
     let sessionStartMs = 0;
+    let metricsStartMs = 0; // Starts AFTER calibration completes
 
     let eyesClosedStartTime = 0;
+    let lastClosedSeenTime = 0;
     let isEyesClosed = false;
     let smoothedEAR = null;
     let baselineEAR = 0;
     let calibrationSamples = [];
+    let calibrationAttemptFrames = 0;
     let blinkTimestamps = [];
     let closureSamples = [];
     let lastFaceSeenMs = 0;
     let emaLuma = 128;
+
+    const OPEN_FLICKER_GRACE_MS = 180; // Avoid resetting sluggish closure on 1-2 frame jitter
+    const PERCLOS_ALERT_THRESHOLD = 28; // Sustained sluggishness alert threshold (%)
 
     // Audio
     let audioCtx = null;
@@ -187,10 +211,13 @@ if (typeof document !== 'undefined') {
         }
     }
 
-    function startAlarm() {
+    function startAlarm(reasonText = 'DROWSINESS ALERT — OPEN EYES TO SILENCE') {
         alertOverlay.classList.remove('hidden');
         alertOverlay.classList.add('active');
-        drowsyBanner?.classList.remove('hidden');
+        if (drowsyBanner) {
+            drowsyBanner.textContent = reasonText;
+            drowsyBanner.classList.remove('hidden');
+        }
         videoContainer?.classList.add('state-alert');
 
         if (muteToggle?.checked || alarmOscillator || !audioCtx) return;
@@ -242,8 +269,24 @@ if (typeof document !== 'undefined') {
     function resetCalibration() {
         baselineEAR = 0;
         calibrationSamples = [];
+        calibrationAttemptFrames = 0;
         smoothedEAR = null;
+        isEyesClosed = false;
+        eyesClosedStartTime = 0;
+        lastClosedSeenTime = 0;
+        blinkTimestamps = [];
+        closureSamples = [];
+        metricsStartMs = Date.now();
+
         baselineValEl.innerText = '--';
+        blinkRateEl.innerText = '--';
+        perclosEl.innerText = '0';
+        closedTimeEl.innerText = '0.0';
+        eyeStateEl.innerText = 'Calibrating';
+        eyeStateEl.className = 'value state-normal';
+        eyeStateTile?.classList.remove('tile-danger', 'tile-warn');
+        stopAlarm();
+
         if (isMonitoring) {
             calibrationBanner.classList.remove('hidden');
         }
@@ -264,7 +307,6 @@ if (typeof document !== 'undefined') {
             processCanvas.height = vh;
         }
 
-        // Fast 48x36 luminance estimate
         sampleCtx.drawImage(videoElement, 0, 0, sampleCanvas.width, sampleCanvas.height);
         const sampleData = sampleCtx.getImageData(0, 0, sampleCanvas.width, sampleCanvas.height).data;
         let lumaSum = 0;
@@ -304,7 +346,7 @@ if (typeof document !== 'undefined') {
 
     function updateEarGauge(ear, closeThreshold, baseEAR, closed) {
         if (!earFillEl) return;
-        const maxRef = Math.max(0.36, (baseEAR || 0.30) * 1.25);
+        const maxRef = Math.max(0.36, (baseEAR || 0.29) * 1.25);
         const pct = Math.max(0, Math.min(100, (ear / maxRef) * 100));
         earFillEl.style.width = `${pct}%`;
 
@@ -371,24 +413,33 @@ if (typeof document !== 'undefined') {
             const leftEAR = compute6PointEAR(landmarks, LEFT_EYE_INDICES, aspectRatio);
             const rightEAR = compute6PointEAR(landmarks, RIGHT_EYE_INDICES, aspectRatio);
             const rawEAR = (leftEAR + rightEAR) / 2;
-            smoothedEAR = smoothedEAR === null ? rawEAR : smoothedEAR * 0.35 + rawEAR * 0.65;
+            smoothedEAR = smoothedEAR === null ? rawEAR : smoothedEAR * 0.25 + rawEAR * 0.75;
             earValEl.innerText = smoothedEAR.toFixed(2);
 
-            // Auto-calibrate baseline open-eye EAR over first ~20 valid frames
+            // Phase 1: Baseline Calibration (NO fatigue/PERCLOS recording during calibration!)
             if (baselineEAR === 0) {
-                if (rawEAR > 0.14) {
+                calibrationAttemptFrames++;
+                if (rawEAR >= 0.19) {
                     calibrationSamples.push(rawEAR);
                 }
-                if (calibrationSamples.length >= 20) {
-                    const sorted = [...calibrationSamples].sort((a, b) => a - b);
-                    baselineEAR = sorted[Math.floor(sorted.length * 0.6)]; // upper-median open eye
+                if (calibrationSamples.length >= 20 || calibrationAttemptFrames >= 45) {
+                    baselineEAR = computeBaselineEAR(calibrationSamples);
                     baselineValEl.innerText = baselineEAR.toFixed(2);
                     calibrationBanner.classList.add('hidden');
+                    metricsStartMs = nowMs;
+                    closureSamples = [];
+                    blinkTimestamps = [];
                 } else {
                     calibrationBanner.classList.remove('hidden');
+                    const sensitivity = sensitivitySelect?.value || 'normal';
+                    const previewRatio = (SENSITIVITY_MAP[sensitivity] || SENSITIVITY_MAP.normal).closeRatio;
+                    updateEarGauge(smoothedEAR, 0.29 * previewRatio, 0.29, false);
+                    canvasCtx.restore();
+                    return;
                 }
             }
 
+            // Phase 2: Real-Time Fatigue & Drowsiness Evaluation
             const sensitivity = sensitivitySelect?.value || 'normal';
             const fatigueThresholdMs = Number(delaySelect?.value || 1500);
             const { nextClosed, closeThreshold } = evaluateEyeClosure({
@@ -406,48 +457,67 @@ if (typeof document !== 'undefined') {
                     isEyesClosed = true;
                     eyesClosedStartTime = nowMs;
                 }
+                lastClosedSeenTime = nowMs;
                 const timeClosed = nowMs - eyesClosedStartTime;
                 closedTimeEl.innerText = (timeClosed / 1000).toFixed(1);
 
-                eyeStateEl.innerText = timeClosed > fatigueThresholdMs ? 'Drowsy!' : 'Closed';
+                eyeStateEl.innerText = timeClosed >= fatigueThresholdMs ? 'Drowsy!' : 'Closed';
                 eyeStateEl.className = 'value state-closed';
                 eyeStateTile?.classList.remove('tile-warn');
                 eyeStateTile?.classList.add('tile-danger');
 
                 if (timeClosed >= fatigueThresholdMs) {
-                    startAlarm();
+                    startAlarm('DROWSINESS ALERT — OPEN EYES TO SILENCE');
                 }
             } else {
-                if (isEyesClosed) {
+                // Grace window prevents 1-2 frame eyelid flutter from resetting a sluggish closure timer
+                const sinceLastClosed = nowMs - lastClosedSeenTime;
+                if (isEyesClosed && sinceLastClosed < OPEN_FLICKER_GRACE_MS) {
                     const timeClosed = nowMs - eyesClosedStartTime;
-                    if (timeClosed >= 45 && timeClosed <= 550) {
-                        blinkTimestamps.push(nowMs);
+                    closedTimeEl.innerText = (timeClosed / 1000).toFixed(1);
+                } else {
+                    if (isEyesClosed) {
+                        const closedDuration = lastClosedSeenTime - eyesClosedStartTime;
+                        if (closedDuration >= 45 && closedDuration <= 550) {
+                            blinkTimestamps.push(nowMs);
+                        }
+                        isEyesClosed = false;
+                        closedTimeEl.innerText = '0.0';
                     }
-                    stopAlarm();
-                    isEyesClosed = false;
-                    closedTimeEl.innerText = '0.0';
+                    eyeStateEl.innerText = 'Open';
+                    eyeStateEl.className = 'value state-normal';
+                    eyeStateTile?.classList.remove('tile-danger', 'tile-warn');
                 }
-                eyeStateEl.innerText = 'Open';
-                eyeStateEl.className = 'value state-normal';
-                eyeStateTile?.classList.remove('tile-danger', 'tile-warn');
             }
 
             const rolling = computeRollingMetrics(
                 blinkTimestamps,
                 closureSamples,
                 nowMs,
-                sessionStartMs
+                metricsStartMs
             );
             blinkTimestamps = rolling.activeBlinks;
             closureSamples = rolling.activeSamples;
             blinkRateEl.innerText = rolling.bpm;
             perclosEl.innerText = rolling.perclos;
 
-            if (rolling.perclos >= 20 && !isEyesClosed) {
+            // Sustained sluggishness / PERCLOS drowsiness handling
+            if (rolling.perclos >= PERCLOS_ALERT_THRESHOLD) {
+                if (!isEyesClosed) {
+                    eyeStateEl.innerText = 'Drowsy!';
+                    eyeStateEl.className = 'value state-closed';
+                    eyeStateTile?.classList.remove('tile-warn');
+                    eyeStateTile?.classList.add('tile-danger');
+                }
+                startAlarm(`SLUGGISH FATIGUE DETECTED (PERCLOS ${rolling.perclos}%)`);
+            } else if (rolling.perclos >= 15 && !isEyesClosed) {
                 eyeStateEl.innerText = 'Fatigued';
                 eyeStateEl.className = 'value state-warn';
                 eyeStateTile?.classList.remove('tile-danger');
                 eyeStateTile?.classList.add('tile-warn');
+                stopAlarm();
+            } else if (!isEyesClosed) {
+                stopAlarm();
             }
         } else if (nowMs - lastFaceSeenMs > 1500) {
             statusDot.classList.remove('active');
@@ -577,9 +647,6 @@ if (typeof document !== 'undefined') {
             isMonitoring = true;
             sessionStartMs = Date.now();
             lastFaceSeenMs = sessionStartMs;
-            blinkTimestamps = [];
-            closureSamples = [];
-            isEyesClosed = false;
             idleOverlay?.classList.add('hidden');
             sessionTimerEl?.classList.remove('hidden');
             if (sessionTimerEl) sessionTimerEl.innerText = '00:00';
@@ -608,6 +675,7 @@ if (typeof module !== 'undefined' && module.exports) {
         compute6PointEAR,
         computeLowLightParams,
         buildEnhancementLUT,
+        computeBaselineEAR,
         evaluateEyeClosure,
         computeRollingMetrics,
         LEFT_EYE_INDICES,
