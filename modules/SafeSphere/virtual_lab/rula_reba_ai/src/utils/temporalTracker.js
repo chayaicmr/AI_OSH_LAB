@@ -20,6 +20,7 @@ export class ErgonomicTemporalTracker {
     this.recentScores = [];
     this.staticStartMs = null;
     this.lastAnchorAngles = null;
+    this.lastTimestampMs = -Infinity;
     this.repetitionTimestamps = [];
     this.motionState = 'idle'; // tracks arm/trunk excursion cycles
     this.lastRapidChangeMs = -Infinity;
@@ -32,8 +33,16 @@ export class ErgonomicTemporalTracker {
     };
   }
 
-  update(angles, rawScore, actionLevel, timestampMs) {
-    if (!angles || !rawScore) return null;
+  /**
+   * Updates postural activity (static hold, repetitions, rapid transitions) from joint angles.
+   */
+  updateActivity(angles, timestampMs) {
+    if (!angles) return null;
+
+    if (timestampMs < this.lastTimestampMs - 500) {
+      this.reset();
+    }
+    this.lastTimestampMs = timestampMs;
 
     // 1. Static posture tracking (within +/- 7 deg of anchor on trunk, neck, upperArm, lowerArm)
     const key = {
@@ -72,10 +81,11 @@ export class ErgonomicTemporalTracker {
     }
 
     // 2. Repetition cycle detection (upperArm > 35 deg or trunk > 25 deg excursion cycle)
-    const excursion = Math.max(Math.abs(key.upperArm), Math.abs(key.trunk));
-    if (this.motionState === 'idle' && excursion > 35) {
+    const isActiveExcursion = Math.abs(key.upperArm) > 35 || Math.abs(key.trunk) > 25;
+    const isIdleExcursion = Math.abs(key.upperArm) < 20 && Math.abs(key.trunk) < 15;
+    if (this.motionState === 'idle' && isActiveExcursion) {
       this.motionState = 'active';
-    } else if (this.motionState === 'active' && excursion < 20) {
+    } else if (this.motionState === 'active' && isIdleExcursion) {
       this.motionState = 'idle';
       this.repetitionTimestamps.push(timestampMs);
     }
@@ -95,26 +105,7 @@ export class ErgonomicTemporalTracker {
     const isRepeatedOver4Min = repetitionsPerMin > 4;
     const isRapidChange = timestampMs - this.lastRapidChangeMs <= 10000;
 
-    // 3. Smooth score over recent frames (median)
-    this.recentScores.push(rawScore);
-    if (this.recentScores.length > this.smoothWindow) {
-      this.recentScores.shift();
-    }
-    const sorted = [...this.recentScores].sort((a, b) => a - b);
-    const smoothedScore = sorted[Math.floor(sorted.length / 2)];
-
-    // 4. Summary stats
-    this.summary.frames += 1;
-    this.summary.scoreSum += rawScore;
-    if (rawScore > this.summary.peakScore) {
-      this.summary.peakScore = rawScore;
-      this.summary.peakTimeSec = timestampMs / 1000;
-    }
-    const lvlKey = String(actionLevel);
-    this.summary.actionCounts[lvlKey] = (this.summary.actionCounts[lvlKey] || 0) + 1;
-
     return {
-      smoothedScore,
       staticSeconds,
       isStaticOver1Min,
       repetitionsPerMin,
@@ -125,6 +116,36 @@ export class ErgonomicTemporalTracker {
         (isStaticOver1Min ? 1 : 0) +
         (isRepeatedOver4Min ? 1 : 0) +
         (isRapidChange ? 1 : 0),
+    };
+  }
+
+  /**
+   * Records the final evaluated score (including any muscle/activity modifiers) for smoothing and summary stats.
+   */
+  recordScore(finalScore, actionLevel, timestampMs, activityStats = null) {
+    if (!finalScore) return null;
+
+    // 3. Smooth score over recent frames (median)
+    this.recentScores.push(finalScore);
+    if (this.recentScores.length > this.smoothWindow) {
+      this.recentScores.shift();
+    }
+    const sorted = [...this.recentScores].sort((a, b) => a - b);
+    const smoothedScore = sorted[Math.floor(sorted.length / 2)];
+
+    // 4. Summary stats
+    this.summary.frames += 1;
+    this.summary.scoreSum += finalScore;
+    if (finalScore > this.summary.peakScore) {
+      this.summary.peakScore = finalScore;
+      this.summary.peakTimeSec = timestampMs / 1000;
+    }
+    const lvlKey = String(actionLevel);
+    this.summary.actionCounts[lvlKey] = (this.summary.actionCounts[lvlKey] || 0) + 1;
+
+    return {
+      ...(activityStats || {}),
+      smoothedScore,
       summary: {
         ...this.summary,
         avgScore:
@@ -133,5 +154,11 @@ export class ErgonomicTemporalTracker {
             : 0,
       },
     };
+  }
+
+  update(angles, rawScore, actionLevel, timestampMs) {
+    if (!angles || !rawScore) return null;
+    const activityStats = this.updateActivity(angles, timestampMs);
+    return this.recordScore(rawScore, actionLevel, timestampMs, activityStats);
   }
 }

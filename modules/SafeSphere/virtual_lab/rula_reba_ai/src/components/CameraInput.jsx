@@ -51,7 +51,7 @@ const CameraInput = ({ mode = 'rula' }) => {
     const currentMode = modeRef.current;
     const opts = taskOptionsRef.current;
 
-    // Preliminary pass for angles/action level, then resolve auto muscle/activity modifiers
+    // Preliminary pass for angles, then resolve auto muscle/activity modifiers before recording final score
     const baseScoringOpts = buildScoringOptions(currentMode, opts, null);
     const baseScore =
       currentMode === 'rula'
@@ -66,14 +66,10 @@ const CameraInput = ({ mode = 'rula' }) => {
             aspectRatio,
           });
 
-    const tStats = trackerRef.current.update(
-      baseScore.angles,
-      baseScore.score,
-      baseScore.actionLevel,
-      performance.now()
-    );
+    const nowMs = performance.now();
+    const activityStats = trackerRef.current.updateActivity(baseScore.angles, nowMs);
 
-    const finalScoringOpts = buildScoringOptions(currentMode, opts, tStats);
+    const finalScoringOpts = buildScoringOptions(currentMode, opts, activityStats);
     const evaluated =
       currentMode === 'rula'
         ? calculateRULAScore(results.poseLandmarks, opts.side, {
@@ -86,6 +82,13 @@ const CameraInput = ({ mode = 'rula' }) => {
             worldLandmarks: results.poseWorldLandmarks,
             aspectRatio,
           });
+
+    const tStats = trackerRef.current.recordScore(
+      evaluated.score,
+      evaluated.actionLevel,
+      nowMs,
+      activityStats
+    );
 
     // Apply rolling smoothed score & corresponding action decision when auto-smoothing
     const smoothedScoreVal = tStats?.smoothedScore || evaluated.score;

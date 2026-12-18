@@ -52,6 +52,7 @@ const FileUpload = ({ mode = 'rula' }) => {
     setVideoReport(null);
     if (isVideo) {
       setTemporalStats(null);
+      setResult(null);
     }
   }, [mode, isVideo]);
 
@@ -178,18 +179,12 @@ const FileUpload = ({ mode = 'rula' }) => {
             aspectRatio,
           });
 
-    let tStats = null;
-    if (timestampMs !== null) {
-      tStats = trackerRef.current.update(
-        baseScore.angles,
-        baseScore.score,
-        baseScore.actionLevel,
-        timestampMs
-      );
-      setTemporalStats(tStats);
-    }
+    const activityStats =
+      timestampMs !== null
+        ? trackerRef.current.updateActivity(baseScore.angles, timestampMs)
+        : null;
 
-    const finalScoringOpts = buildScoringOptions(currentMode, opts, tStats);
+    const finalScoringOpts = buildScoringOptions(currentMode, opts, activityStats);
     const evaluated =
       currentMode === 'rula'
         ? calculateRULAScore(results.poseLandmarks, opts.side, {
@@ -202,6 +197,16 @@ const FileUpload = ({ mode = 'rula' }) => {
             worldLandmarks: results.poseWorldLandmarks,
             aspectRatio,
           });
+
+    if (timestampMs !== null) {
+      const tStats = trackerRef.current.recordScore(
+        evaluated.score,
+        evaluated.actionLevel,
+        timestampMs,
+        activityStats
+      );
+      setTemporalStats(tStats);
+    }
 
     setResult(evaluated);
     return evaluated;

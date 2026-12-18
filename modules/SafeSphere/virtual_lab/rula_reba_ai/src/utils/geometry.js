@@ -188,11 +188,13 @@ export const extractErgonomicMetrics = (
   }
 
   // Safeguard against horizontally mirrored video feeds using Nose vs Mid-Ear
+  let lateralSign = 1;
   if (isPointVisible(points, POSE_INDEX.NOSE, visibilityThreshold) && earInfo.visible) {
     const headForwardRaw = sub(points[POSE_INDEX.NOSE], midEar);
     const headForwardHoriz = normalize({ x: headForwardRaw.x, y: 0, z: headForwardRaw.z });
     if (norm(headForwardHoriz) > 0.1 && dot(pelvisForward, headForwardHoriz) < -0.5) {
       pelvisForward = scale(pelvisForward, -1);
+      lateralSign = -1;
     }
   }
 
@@ -201,8 +203,18 @@ export const extractErgonomicMetrics = (
   const trunkValid = shoulderInfo.visible && hipInfo.visible && norm(trunkVec) > 1e-3;
   const trunkUp = trunkValid ? normalize(trunkVec) : up;
   const trunkDown = scale(trunkUp, -1);
-  const trunkForward = normalize(projectPerp(pelvisForward, trunkUp));
-  const trunkRightToLeft = normalize(projectPerp(shoulderR2LRaw, trunkUp));
+  let trunkRightToLeft = normalize(projectPerp(shoulderR2LRaw, trunkUp));
+  if (norm(trunkRightToLeft) < 1e-4) {
+    trunkRightToLeft = normalize(projectPerp(pelvisR2LHoriz, trunkUp));
+  }
+  // Derive trunkForward from cross(trunkRightToLeft, trunkUp) so 90 deg forward trunk flexion never collapses
+  let trunkForward =
+    norm(trunkRightToLeft) > 1e-4
+      ? normalize(cross(scale(trunkRightToLeft, lateralSign), trunkUp))
+      : normalize(projectPerp(pelvisForward, trunkUp));
+  if (norm(trunkForward) < 1e-4) {
+    trunkForward = pelvisForward;
+  }
 
   const trunkFlexionDeg = trunkValid
     ? deg(Math.atan2(dot(trunkVec, pelvisForward), dot(trunkVec, up)))
@@ -216,11 +228,14 @@ export const extractErgonomicMetrics = (
       : 0;
 
   // Neck angles relative to trunk axis
+  const usingNoseFallback = !earInfo.visible && isPointVisible(points, POSE_INDEX.NOSE, visibilityThreshold);
   const neckVec = sub(midEar, midShoulder);
-  const neckValid = shoulderInfo.visible && (earInfo.visible || isPointVisible(points, POSE_INDEX.NOSE, visibilityThreshold));
-  const neckFlexionDeg = neckValid
+  const neckValid = shoulderInfo.visible && (earInfo.visible || usingNoseFallback);
+  const rawNeckFlexionDeg = neckValid
     ? deg(Math.atan2(dot(neckVec, trunkForward), Math.max(1e-6, dot(neckVec, trunkUp))))
     : 0;
+  // Nose sits ~25 deg anterior to the ear line in neutral upright posture
+  const neckFlexionDeg = usingNoseFallback ? rawNeckFlexionDeg - 25 : rawNeckFlexionDeg;
   const neckSideBendDeg = neckValid
     ? deg(Math.atan2(Math.abs(dot(neckVec, trunkRightToLeft)), Math.max(1e-6, dot(neckVec, trunkUp))))
     : 0;
@@ -294,20 +309,15 @@ export const extractErgonomicMetrics = (
     : 0;
   const upperArmAbducted = upperArmAbductionDeg > 20;
 
-  // Shoulder raised: asymmetric elevation vs pelvis lateral axis OR compressed ear-to-shoulder height
+  // Shoulder raised: elevation relative to trunk axis OR compressed ear-to-shoulder distance
   const asymmetricRaiseDeg =
-    shoulderInfo.both && hipInfo.both
-      ? deg(
-          Math.atan2(
-            dot(sub(shoulder, oppShoulder), up) - dot(sub(shoulder, oppShoulder), pelvisR2LHoriz) * (dot(trunkVec, pelvisR2LHoriz) / Math.max(1e-6, norm(trunkVec))),
-            shoulderWidth
-          )
-        )
+    shoulderInfo.both && trunkValid
+      ? deg(Math.atan2(dot(sub(shoulder, oppShoulder), trunkUp), shoulderWidth))
       : 0;
-  const earToShoulderRatio = neckValid
-    ? dot(sub(midEar, midShoulder), trunkUp) / shoulderWidth
-    : 0.7;
-  const shoulderRaised = asymmetricRaiseDeg > 10 || (neckValid && earToShoulderRatio < 0.45);
+  const earToShoulderRatio =
+    shoulderInfo.visible && earInfo.visible ? norm(neckVec) / shoulderWidth : 0.7;
+  const shoulderRaised =
+    asymmetricRaiseDeg > 10 || (shoulderInfo.visible && earInfo.visible && earToShoulderRatio < 0.34);
 
   // Lower arm elbow flexion: 0 deg = straight arm, 90 deg = right angle
   const forearmVec = sub(wrist, elbow);
@@ -319,19 +329,23 @@ export const extractErgonomicMetrics = (
     : 0.5;
   const lowerArmAcrossOrOut = lowerArmVisible && (wristLateralRatio < -0.15 || wristLateralRatio > 1.25);
 
-  // Wrist flexion/extension & radial/ulnar deviation
+  // Wrist flexion/extension & radial/ulnar deviation using an orthonormal forearm-hand basis
   let wristFlexionDeg = 0;
   let wristDeviationDeg = 0;
   if (wristVisible) {
     const handCenter = midpoint(index, pinky);
     const handVec = sub(handCenter, wrist);
     const forearmDir = normalize(forearmVec);
-    const knuckleAxis = normalize(sub(index, pinky));
+    const knucklePerp = projectPerp(sub(index, pinky), forearmDir);
+    const knuckleAxis = normalize(knucklePerp);
     const palmNormal = normalize(cross(forearmDir, knuckleAxis));
 
     const forwardHand = Math.max(1e-6, dot(handVec, forearmDir));
     wristFlexionDeg = deg(Math.atan2(Math.abs(dot(handVec, palmNormal)), forwardHand));
-    wristDeviationDeg = deg(Math.atan2(Math.abs(dot(handVec, knuckleAxis)), forwardHand));
+    wristDeviationDeg =
+      norm(knucklePerp) > 1e-4
+        ? deg(Math.atan2(Math.abs(dot(handVec, knuckleAxis)), forwardHand))
+        : 0;
   }
 
   // Legs: knee flexion angle (0 deg = straight, 90 deg = seated/bent)

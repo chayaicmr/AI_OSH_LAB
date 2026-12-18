@@ -13,7 +13,7 @@ const rulaSteps = [
         adjustments: [
             { text: "Shoulder raised (+1)", value: 1 },
             { text: "Abducted (+1)", value: 1 },
-            { text: "Supported (-1)", value: -1 }
+            { text: "Arm supported or leaning forward (-1)", value: -1 }
         ],
         group: "A"
     },
@@ -80,7 +80,8 @@ const rulaSteps = [
             { text: "< 2kg (0)", value: 0 },
             { text: "2-10kg intermittent (+1)", value: 1 },
             { text: "2-10kg static/repeated (+2)", value: 2 },
-            { text: "> 10kg or shock (+3)", value: 3 }
+            { text: "> 10kg intermittent (+2)", value: 2 },
+            { text: "> 10kg static/repeated or shock (+3)", value: 3 }
         ],
         group: "A"
     },
@@ -113,7 +114,7 @@ const rulaSteps = [
         id: 10,
         label: "Step 10: Trunk Position",
         options: [
-            { text: "0° (1)", value: 1 },
+            { text: "0° / well supported seated (1)", value: 1 },
             { text: "0° to 20° (2)", value: 2 },
             { text: "20° to 60° (3)", value: 3 },
             { text: ">60° (4)", value: 4 }
@@ -160,7 +161,8 @@ const rulaSteps = [
             { text: "< 2kg (0)", value: 0 },
             { text: "2-10kg intermittent (+1)", value: 1 },
             { text: "2-10kg static/repeated (+2)", value: 2 },
-            { text: "> 10kg or shock (+3)", value: 3 }
+            { text: "> 10kg intermittent (+2)", value: 2 },
+            { text: "> 10kg static/repeated or shock (+3)", value: 3 }
         ],
         group: "B"
     },
@@ -175,14 +177,14 @@ const rulaSteps = [
 ];
 
 // ... (Keep existing tables rulaTableA, rulaTableB, rulaTableC) ...
-// RULA Table A (Upper Arm Score 1-6)
+// RULA Table A (Upper Arm Score 1-6) - Exact McAtamney & Corlett (1993) / OHCOW
 const rulaTableA = [
     [1, 2, 2, 2, 2, 3, 3, 3, 2, 2, 2, 2, 3, 3, 3, 3, 2, 3, 3, 3, 3, 3, 4, 4],
-    [2, 3, 2, 3, 3, 3, 3, 4, 3, 3, 3, 3, 3, 4, 4, 4, 3, 3, 3, 4, 4, 4, 5, 5],
-    [3, 3, 4, 4, 4, 4, 5, 5, 3, 4, 4, 4, 4, 4, 5, 5, 4, 4, 4, 5, 5, 5, 6, 6],
-    [4, 4, 4, 4, 4, 5, 5, 5, 4, 4, 4, 4, 4, 5, 5, 5, 4, 4, 5, 5, 5, 6, 6, 7],
-    [5, 5, 5, 5, 5, 6, 6, 7, 5, 6, 6, 6, 6, 7, 7, 7, 6, 6, 7, 7, 7, 8, 8, 9],
-    [7, 7, 7, 7, 7, 8, 8, 9, 6, 7, 7, 7, 7, 8, 8, 9, 7, 7, 7, 7, 7, 9, 9, 9]
+    [2, 3, 3, 3, 3, 4, 4, 4, 3, 3, 3, 3, 3, 4, 4, 4, 3, 4, 4, 4, 4, 4, 5, 5],
+    [3, 3, 4, 4, 4, 4, 5, 5, 3, 4, 4, 4, 4, 4, 5, 5, 4, 4, 4, 4, 4, 5, 5, 5],
+    [4, 4, 4, 4, 4, 5, 5, 5, 4, 4, 4, 4, 4, 5, 5, 5, 4, 4, 5, 5, 5, 5, 6, 6],
+    [5, 5, 5, 5, 5, 6, 6, 6, 5, 6, 6, 6, 6, 7, 7, 7, 6, 6, 7, 7, 7, 7, 7, 7],
+    [7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9]
 ];
 
 // RULA Table B (Neck Score 1-6)
@@ -204,7 +206,7 @@ const rulaTableC = [
     [4, 4, 4, 5, 6, 7, 7],
     [4, 4, 5, 6, 6, 7, 7],
     [5, 5, 6, 6, 7, 7, 7],
-    [5, 5, 6, 6, 7, 7, 7]
+    [5, 5, 6, 7, 7, 7, 7]
 ];
 
 function initRula() {

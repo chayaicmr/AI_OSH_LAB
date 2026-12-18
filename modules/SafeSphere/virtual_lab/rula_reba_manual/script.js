@@ -4,11 +4,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typeof initReba === 'function') initReba();
 
     // Home Button Logic
-    document.getElementById('home-btn').addEventListener('click', showLandingPage);
+    const homeBtn = document.getElementById('home-btn');
+    if (homeBtn) homeBtn.addEventListener('click', showLandingPage);
 
     // Download Handlers
-    document.getElementById('download-rula').addEventListener('click', () => printReport('RULA'));
-    document.getElementById('download-reba').addEventListener('click', () => printReport('REBA'));
+    document.getElementById('download-rula')?.addEventListener('click', () => printReport('RULA'));
+    document.getElementById('download-reba')?.addEventListener('click', () => printReport('REBA'));
 });
 
 // Navigation Functions
@@ -21,7 +22,7 @@ function selectTool(tool) {
     document.getElementById('assessment-container').classList.remove('hidden');
 
     // Show Home Button
-    document.getElementById('home-btn').classList.remove('hidden');
+    document.getElementById('home-btn')?.classList.remove('hidden');
 
     // Hide all sections first
     document.querySelectorAll('.assessment-section').forEach(sec => sec.classList.add('hidden'));
@@ -44,7 +45,7 @@ function showLandingPage() {
     document.getElementById('assessment-container').classList.add('hidden');
 
     // Hide Home Button
-    document.getElementById('home-btn').classList.add('hidden');
+    document.getElementById('home-btn')?.classList.add('hidden');
 
     // Reset Forms (Optional)
     // document.querySelectorAll('select').forEach(s => s.selectedIndex = 0);
