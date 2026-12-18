@@ -3,12 +3,12 @@
 const LEFT_EYE_INDICES = [362, 385, 386, 387, 263, 373, 374, 380];
 const RIGHT_EYE_INDICES = [33, 160, 159, 158, 133, 153, 145, 144];
 
-// MediaPipe FaceMesh eyelid margins never collapse to 0 on closure (closed EAR ~0.10-0.16, droopy ~0.17-0.21).
+// MediaPipe FaceMesh eyelid margins never collapse to 0 on closure (closed EAR ~0.10-0.16, droopy ~0.16-0.20).
 // Ratios are calibrated relative to the user's open-eye baseline EAR.
 const SENSITIVITY_MAP = {
-    low: { closeRatio: 0.66, openRatio: 0.75 },
-    normal: { closeRatio: 0.72, openRatio: 0.80 },
-    high: { closeRatio: 0.78, openRatio: 0.85 }
+    low: { closeRatio: 0.58, openRatio: 0.68 },
+    normal: { closeRatio: 0.64, openRatio: 0.73 },
+    high: { closeRatio: 0.70, openRatio: 0.78 }
 };
 
 function distance2DAspect(p1, p2, aspectRatio = 1) {
@@ -76,13 +76,13 @@ function buildEnhancementLUT({ gamma, blackPoint, whitePoint }) {
 }
 
 /**
- * Computes a robust open-eye baseline EAR from calibration samples (60th percentile, clamped).
+ * Computes a robust open-eye baseline EAR from calibration samples (median, clamped).
  */
 function computeBaselineEAR(samples) {
-    const valid = samples.filter((v) => v >= 0.14 && v <= 0.50).sort((a, b) => a - b);
+    const valid = samples.filter((v) => v >= 0.16 && v <= 0.50).sort((a, b) => a - b);
     if (valid.length === 0) return 0.28;
-    const rawBase = valid[Math.floor((valid.length - 1) * 0.60)];
-    return Math.max(0.16, Math.min(0.42, rawBase));
+    const rawBase = valid[Math.floor((valid.length - 1) * 0.50)];
+    return Math.max(0.18, Math.min(0.42, rawBase));
 }
 
 /**
@@ -100,7 +100,7 @@ function evaluateEyeClosure({ ear, baselineEAR, currentlyClosed, sensitivity = '
 
 /**
  * Computes rolling 60-second Blink Rate (bpm) and time-weighted PERCLOS (% closed over last 60s).
- * Requires >= 10s of post-calibration data before flagging PERCLOS fatigue.
+ * Requires >= 15s of post-calibration data before flagging PERCLOS fatigue.
  */
 function computeRollingMetrics(blinkTimestamps, closureSamples, nowMs, monitoringStartMs) {
     const cutoff = nowMs - 60000;
@@ -112,7 +112,7 @@ function computeRollingMetrics(blinkTimestamps, closureSamples, nowMs, monitorin
     const bpm = elapsedSec >= 5 ? Math.round((activeBlinks.length / windowSec) * 60) : null;
 
     let perclos = 0;
-    if (activeSamples.length >= 10 && elapsedSec >= 10) {
+    if (activeSamples.length >= 10 && elapsedSec >= 15) {
         let totalMs = 0;
         let closedMs = 0;
         for (let i = 1; i < activeSamples.length; i++) {
@@ -120,7 +120,7 @@ function computeRollingMetrics(blinkTimestamps, closureSamples, nowMs, monitorin
             totalMs += dt;
             if (activeSamples[i].closed) closedMs += dt;
         }
-        perclos = totalMs > 0 ? Math.round((closedMs / totalMs) * 100) : 0;
+        perclos = totalMs >= 10000 ? Math.round((closedMs / totalMs) * 100) : 0;
     }
 
     return { activeBlinks, activeSamples, bpm, perclos, elapsedSec };
@@ -144,6 +144,7 @@ if (typeof document !== 'undefined') {
 
     // Stats & Controls
     const eyeStateTile = document.getElementById('eye-state-tile');
+    const perclosTile = document.getElementById('perclos-tile');
     const blinkRateEl = document.getElementById('blink-rate');
     const eyeStateEl = document.getElementById('eye-state');
     const closedTimeEl = document.getElementById('closed-time');
@@ -326,6 +327,7 @@ if (typeof document !== 'undefined') {
         eyeStateEl.innerText = 'Calibrating';
         eyeStateEl.className = 'value state-normal';
         eyeStateTile?.classList.remove('tile-danger', 'tile-warn');
+        perclosTile?.classList.remove('tile-danger', 'tile-warn');
         stopAlarm();
 
         if (isMonitoring) {
@@ -464,7 +466,7 @@ if (typeof document !== 'undefined') {
             // Phase 1: Baseline Calibration (NO fatigue/PERCLOS recording during calibration!)
             if (baselineEAR === 0) {
                 calibrationAttemptFrames++;
-                if (rawEAR >= 0.14 && rawEAR <= 0.50) {
+                if (rawEAR >= 0.16 && rawEAR <= 0.50) {
                     calibrationSamples.push(rawEAR);
                 }
                 if (calibrationSamples.length >= 20 || calibrationAttemptFrames >= 45) {
@@ -561,13 +563,11 @@ if (typeof document !== 'undefined') {
             blinkRateEl.innerText = rolling.bpm === null ? '--' : rolling.bpm;
             perclosEl.innerText = rolling.perclos;
 
-            // Sustained sluggishness / PERCLOS handling (never latch continuous siren when eyes are open)
+            // Sustained sluggishness / PERCLOS handling on PERCLOS tile (keep Eye State accurate to open/closed)
             if (!isEyesClosed) {
                 if (rolling.perclos >= PERCLOS_ALERT_THRESHOLD) {
-                    eyeStateEl.innerText = 'Fatigued!';
-                    eyeStateEl.className = 'value state-closed';
-                    eyeStateTile?.classList.remove('tile-warn');
-                    eyeStateTile?.classList.add('tile-danger');
+                    perclosTile?.classList.remove('tile-warn');
+                    perclosTile?.classList.add('tile-danger');
                     stopAlarm(true);
                     showBanner(`HIGH FATIGUE RISK (PERCLOS ${rolling.perclos}%) — TAKE A BREAK`, true);
                     if (nowMs - lastPerclosBeepTime >= PERCLOS_BEEP_COOLDOWN_MS) {
@@ -575,12 +575,11 @@ if (typeof document !== 'undefined') {
                         playWarningChime();
                     }
                 } else if (rolling.perclos >= 15) {
-                    eyeStateEl.innerText = 'Fatigued';
-                    eyeStateEl.className = 'value state-warn';
-                    eyeStateTile?.classList.remove('tile-danger');
-                    eyeStateTile?.classList.add('tile-warn');
+                    perclosTile?.classList.remove('tile-danger');
+                    perclosTile?.classList.add('tile-warn');
                     stopAlarm();
                 } else {
+                    perclosTile?.classList.remove('tile-danger', 'tile-warn');
                     stopAlarm();
                 }
             }
@@ -597,6 +596,7 @@ if (typeof document !== 'undefined') {
             eyeStateEl.innerText = 'No Face';
             eyeStateEl.className = 'value state-warn';
             eyeStateTile?.classList.remove('tile-danger', 'tile-warn');
+            perclosTile?.classList.remove('tile-danger', 'tile-warn');
             if (earFillEl) earFillEl.style.width = '0%';
         }
 
@@ -694,6 +694,7 @@ if (typeof document !== 'undefined') {
         lowLightPill.classList.add('hidden');
         recalibrateBtn.classList.add('hidden');
         eyeStateTile?.classList.remove('tile-danger', 'tile-warn');
+        perclosTile?.classList.remove('tile-danger', 'tile-warn');
         eyeStateEl.innerText = 'Open';
         eyeStateEl.className = 'value state-normal';
         earValEl.innerText = '--';
