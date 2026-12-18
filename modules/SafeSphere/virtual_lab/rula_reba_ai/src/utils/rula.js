@@ -178,11 +178,11 @@ const calculateSingleSideRULA = (landmarks, side, options = {}) => {
   const laMidlineAdj = flags.lowerArmAcrossOrOut ? 1 : 0;
   const lowerArm = clamp(lowerArmBase + laMidlineAdj, 1, 3);
 
-  // Step 3: Wrist (0 deg neutral [<=5 deg tolerance]: 1; 0..15 deg: 2; >15 deg: 3)
+  // Step 3: Wrist (0 deg neutral [<=7 deg tolerance]: 1; 0..15 deg: 2; >15 deg: 3)
   const wDeg = angles.wristFlexionDeg;
   let wristBase = 1;
   if (visibility.wrist) {
-    if (wDeg <= 5) wristBase = 1;
+    if (wDeg <= 7) wristBase = 1;
     else if (wDeg <= 15) wristBase = 2;
     else wristBase = 3;
   }

@@ -139,26 +139,24 @@ const rebaSteps = [
         value: "-",
         group: "B"
     },
-    // Step 13: Activity Score
+    // Step 13: Activity Score (all applicable factors stack up to +3)
     {
         id: 13,
         label: "Step 13: Activity Score",
-        options: [
-            { text: "None (0)", value: 0 },
+        adjustments: [
             { text: "1 or more body parts static >1min (+1)", value: 1 },
             { text: "Repeated small range actions >4x/min (+1)", value: 1 },
-            { text: "Action causes rapid large range changes (+1)", value: 1 }
+            { text: "Action causes rapid large range changes / unstable base (+1)", value: 1 }
         ],
         group: "C"
     }
 ];
 
-// ... (Keep existing tables rebaTableA, rebaTableB, rebaTableC) ...
-// REBA Table A (Neck, Trunk, Legs) -> Score A
+// REBA Table A (Neck, Trunk, Legs) -> Score A (Exact Hignett & McAtamney, 2000 / OHCOW)
 const rebaTableA = [
     [1, 2, 3, 4, 2, 3, 4, 5, 2, 4, 5, 6, 3, 5, 6, 7, 4, 6, 7, 8],
-    [2, 3, 4, 5, 3, 4, 5, 6, 4, 5, 6, 7, 5, 6, 7, 8, 6, 7, 8, 9],
-    [3, 4, 5, 6, 4, 5, 6, 7, 5, 6, 7, 8, 6, 7, 8, 9, 7, 8, 9, 9]
+    [1, 2, 3, 4, 3, 4, 5, 6, 4, 5, 6, 7, 5, 6, 7, 8, 6, 7, 8, 9],
+    [3, 3, 5, 6, 4, 5, 6, 7, 5, 6, 7, 8, 6, 7, 8, 9, 7, 8, 9, 9]
 ];
 
 // REBA Table B (Upper Arm, Lower Arm, Wrist) -> Score B
@@ -211,9 +209,20 @@ function calculateRebaScore() {
         return adj;
     };
 
+    const getAdjMax = (id) => {
+        let maxAdj = 0;
+        const checkboxes = document.querySelectorAll(`input[name="reba-step-${id}-adj"]:checked`);
+        checkboxes.forEach(cb => {
+            const val = parseInt(cb.value);
+            if (val > maxAdj) maxAdj = val;
+        });
+        return maxAdj;
+    };
+
     let neck = getVal(1) + getAdj(1);
     let trunk = getVal(2) + getAdj(2);
-    let legs = getVal(3) + getAdj(3);
+    // Knee flexion is mutually exclusive (+1 for 30-60 deg, +2 for >60 deg)
+    let legs = getVal(3) + getAdjMax(3);
 
     // Clamp
     neck = Math.max(1, Math.min(3, neck));
@@ -251,7 +260,7 @@ function calculateRebaScore() {
     let scoreBTotal = scoreB + coupling;
     document.getElementById('reba-step-12-display').textContent = scoreBTotal;
 
-    let activity = getVal(13);
+    let activity = getAdj(13);
 
     // Final Score (Table C)
     const rowC = Math.max(1, Math.min(12, scoreATotal)) - 1;

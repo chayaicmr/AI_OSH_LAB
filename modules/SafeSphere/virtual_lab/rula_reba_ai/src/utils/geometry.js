@@ -219,26 +219,60 @@ export const extractErgonomicMetrics = (
   const trunkFlexionDeg = trunkValid
     ? deg(Math.atan2(dot(trunkVec, pelvisForward), dot(trunkVec, up)))
     : 0;
+  const trunkSagittalLen = Math.hypot(dot(trunkVec, pelvisForward), dot(trunkVec, up));
   const trunkSideBendDeg = trunkValid
-    ? deg(Math.atan2(Math.abs(dot(trunkVec, pelvisR2LHoriz)), Math.max(1e-6, dot(trunkVec, up))))
+    ? deg(Math.atan2(Math.abs(dot(trunkVec, pelvisR2LHoriz)), Math.max(1e-6, trunkSagittalLen)))
     : 0;
   const trunkTwistDeg =
     shoulderInfo.both && hipInfo.both
       ? vectorAngleDeg(shoulderR2LHoriz, pelvisR2LHoriz)
       : 0;
 
-  // Neck angles relative to trunk axis
-  const usingNoseFallback = !earInfo.visible && isPointVisible(points, POSE_INDEX.NOSE, visibilityThreshold);
+  // Neck angles relative to trunk axis (combine cervical column tilt with skull pitch/roll)
+  const noseVisible = isPointVisible(points, POSE_INDEX.NOSE, visibilityThreshold);
+  const usingNoseFallback = !earInfo.visible && noseVisible;
   const neckVec = sub(midEar, midShoulder);
   const neckValid = shoulderInfo.visible && (earInfo.visible || usingNoseFallback);
-  const rawNeckFlexionDeg = neckValid
+  const rawCervicalFlexDeg = neckValid
     ? deg(Math.atan2(dot(neckVec, trunkForward), Math.max(1e-6, dot(neckVec, trunkUp))))
     : 0;
-  // Nose sits ~25 deg anterior to the ear line in neutral upright posture
-  const neckFlexionDeg = usingNoseFallback ? rawNeckFlexionDeg - 25 : rawNeckFlexionDeg;
-  const neckSideBendDeg = neckValid
-    ? deg(Math.atan2(Math.abs(dot(neckVec, trunkRightToLeft)), Math.max(1e-6, dot(neckVec, trunkUp))))
-    : 0;
+  // Nose sits ~25 deg anterior to the ear line in neutral upright posture when ears are occluded
+  const cervicalFlexDeg = usingNoseFallback ? rawCervicalFlexDeg - 25 : rawCervicalFlexDeg;
+
+  // Skull pitch from midEar -> nose (captures chin-down/head-back nod where ears pivot in place)
+  let headPitchDeg = 0;
+  const hasHeadPitch = earInfo.visible && noseVisible;
+  if (hasHeadPitch) {
+    const headVec = sub(points[POSE_INDEX.NOSE], midEar);
+    const headHoriz = Math.hypot(dot(headVec, trunkForward), dot(headVec, trunkRightToLeft));
+    if (headHoriz > 1e-4) {
+      // Tip of nose sits ~6 deg below tragus/ear line in neutral level gaze
+      headPitchDeg = deg(Math.atan2(dot(headVec, trunkDown), headHoriz)) - 6;
+    }
+  }
+
+  let neckFlexionDeg = cervicalFlexDeg;
+  if (hasHeadPitch) {
+    if (headPitchDeg > 0 && cervicalFlexDeg >= -5) {
+      neckFlexionDeg = Math.max(cervicalFlexDeg, headPitchDeg);
+    } else if (headPitchDeg < -8) {
+      neckFlexionDeg = Math.min(cervicalFlexDeg, headPitchDeg);
+    }
+  }
+
+  const neckSagittalLen = Math.hypot(dot(neckVec, trunkForward), dot(neckVec, trunkUp));
+  const cervicalSideBendDeg =
+    neckValid && shoulderInfo.both && earInfo.both
+      ? deg(Math.atan2(Math.abs(dot(neckVec, trunkRightToLeft)), Math.max(1e-6, neckSagittalLen)))
+      : 0;
+  // Lateral head roll from left-ear to right-ear line relative to torso lateral/horizontal plane
+  let earRollDeg = 0;
+  if (earInfo.both) {
+    const earLine = sub(points[POSE_INDEX.LEFT_EAR], points[POSE_INDEX.RIGHT_EAR]);
+    const earPlaneLen = Math.hypot(dot(earLine, trunkRightToLeft), dot(earLine, trunkForward));
+    earRollDeg = deg(Math.atan2(Math.abs(dot(earLine, trunkUp)), Math.max(1e-6, earPlaneLen)));
+  }
+  const neckSideBendDeg = Math.max(cervicalSideBendDeg, earRollDeg);
 
   const earR2LHoriz = earInfo.both
     ? normalize({
@@ -311,7 +345,7 @@ export const extractErgonomicMetrics = (
 
   // Shoulder raised: elevation relative to trunk axis OR compressed ear-to-shoulder distance
   const asymmetricRaiseDeg =
-    shoulderInfo.both && trunkValid
+    shoulderInfo.both
       ? deg(Math.atan2(dot(sub(shoulder, oppShoulder), trunkUp), shoulderWidth))
       : 0;
   const earToShoulderRatio =
@@ -332,20 +366,22 @@ export const extractErgonomicMetrics = (
   // Wrist flexion/extension & radial/ulnar deviation using an orthonormal forearm-hand basis
   let wristFlexionDeg = 0;
   let wristDeviationDeg = 0;
-  if (wristVisible) {
+  if (wristVisible && norm(forearmVec) > 1e-3) {
     const handCenter = midpoint(index, pinky);
     const handVec = sub(handCenter, wrist);
-    const forearmDir = normalize(forearmVec);
-    const knucklePerp = projectPerp(sub(index, pinky), forearmDir);
-    const knuckleAxis = normalize(knucklePerp);
-    const palmNormal = normalize(cross(forearmDir, knuckleAxis));
+    if (norm(handVec) > 1e-3) {
+      const forearmDir = normalize(forearmVec);
+      const knucklePerp = projectPerp(sub(index, pinky), forearmDir);
+      const knuckleAxis = normalize(knucklePerp);
+      const palmNormal = normalize(cross(forearmDir, knuckleAxis));
 
-    const forwardHand = Math.max(1e-6, dot(handVec, forearmDir));
-    wristFlexionDeg = deg(Math.atan2(Math.abs(dot(handVec, palmNormal)), forwardHand));
-    wristDeviationDeg =
-      norm(knucklePerp) > 1e-4
-        ? deg(Math.atan2(Math.abs(dot(handVec, knuckleAxis)), forwardHand))
-        : 0;
+      const forwardHand = Math.max(1e-6, dot(handVec, forearmDir));
+      wristFlexionDeg = deg(Math.atan2(Math.abs(dot(handVec, palmNormal)), forwardHand));
+      wristDeviationDeg =
+        norm(knucklePerp) > 1e-4
+          ? deg(Math.atan2(Math.abs(dot(handVec, knuckleAxis)), forwardHand))
+          : 0;
+    }
   }
 
   // Legs: knee flexion angle (0 deg = straight, 90 deg = seated/bent)

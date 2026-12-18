@@ -12,6 +12,13 @@ import {
   evaluateRULATables,
   calculateRULAScore,
 } from '../src/utils/rula.js';
+import {
+  REBA_TABLE_A,
+  REBA_TABLE_B,
+  REBA_TABLE_C,
+  evaluateREBATables,
+  calculateREBAScore,
+} from '../src/utils/reba.js';
 import { POSE_INDEX } from '../src/utils/geometry.js';
 import { ErgonomicTemporalTracker } from '../src/utils/temporalTracker.js';
 
@@ -186,3 +193,110 @@ test('Temporal tracker tracks static hold and includes muscleUse in smoothed/sum
   assert.equal(stats.smoothedScore, 3);
   assert.equal(stats.summary.peakScore, 3);
 });
+
+test('Severe vertical and lateral neck bending increases RULA and REBA risk above Negligible', () => {
+  // Simulate seated webcam view (hips off-camera) with strong downward head pitch (~38 deg) + lateral tilt (~30 deg)
+  const bentNeck = structuredClone(neutralPose);
+  bentNeck[POSE_INDEX.LEFT_HIP].visibility = 0.1;
+  bentNeck[POSE_INDEX.RIGHT_HIP].visibility = 0.1;
+  // Lateral ear roll (~30 deg): left ear up, right ear down
+  bentNeck[POSE_INDEX.LEFT_EAR] = { x: 0.069, y: -0.78, z: 0.0, visibility: 0.99 };
+  bentNeck[POSE_INDEX.RIGHT_EAR] = { x: -0.069, y: -0.70, z: 0.0, visibility: 0.99 };
+  // Downward nod (~45 deg pitch from midEar at y=-0.74, z=0)
+  bentNeck[POSE_INDEX.NOSE] = { x: 0.0, y: -0.66, z: -0.07, visibility: 0.99 };
+
+  const rula = calculateRULAScore(bentNeck, 'right', { worldLandmarks: bentNeck });
+  assert.equal(rula.flags.neckSideBended, true);
+  assert.ok(rula.angles.neckFlexionDeg > 20, `expected >20 deg, got ${rula.angles.neckFlexionDeg}`);
+  assert.equal(rula.details.neck, 4);
+  assert.ok(rula.score >= 3, `expected RULA >= 3, got ${rula.score}`);
+
+  const reba = calculateREBAScore(bentNeck, 'right', { worldLandmarks: bentNeck });
+  assert.equal(reba.details.neck, 3);
+  assert.ok(reba.score >= 2, `expected REBA >= 2 (not Negligible Risk), got ${reba.score}`);
+  assert.notEqual(reba.level, 'Negligible Risk');
+});
+
+test('REBA tables match REBA_2025.pdf worked example and manual REBA tables', () => {
+  const worked = evaluateREBATables({
+    neck: 2,
+    trunk: 3,
+    legs: 3,
+    forceLoad: 2,
+    upperArm: 3,
+    lowerArm: 1,
+    wrist: 3,
+    coupling: 1,
+    activityScore: 2,
+  });
+  assert.equal(worked.details.postureScoreA, 6);
+  assert.equal(worked.details.scoreA, 8);
+  assert.equal(worked.details.postureScoreB, 5);
+  assert.equal(worked.details.scoreB, 6);
+  assert.equal(worked.details.scoreC, 10);
+  assert.equal(worked.score, 12);
+
+  const manualRebaPath = path.resolve(__dirname, '../../rula_reba_manual/reba.js');
+  const code = fs.readFileSync(manualRebaPath, 'utf8');
+  const sandbox = {};
+  vm.runInNewContext(
+    `${code}\nthis.__tablesJson = JSON.stringify({ rebaTableA, rebaTableB, rebaTableC });`,
+    sandbox
+  );
+  const manual = JSON.parse(sandbox.__tablesJson);
+  assert.deepEqual(manual.rebaTableB, REBA_TABLE_B);
+  assert.deepEqual(manual.rebaTableC, REBA_TABLE_C);
+
+  for (let n = 0; n < 3; n++) {
+    for (let t = 0; t < 5; t++) {
+      for (let l = 0; l < 4; l++) {
+        assert.equal(manual.rebaTableA[n][t * 4 + l], REBA_TABLE_A[t][n * 4 + l]);
+      }
+    }
+  }
+});
+
+test('Single-ear occlusion does not falsely trigger lateral neck bend', () => {
+  const oneEar = structuredClone(neutralPose);
+  oneEar[POSE_INDEX.RIGHT_EAR].visibility = 0.1;
+
+  const res = calculateRULAScore(oneEar, 'right', { worldLandmarks: oneEar });
+  assert.equal(res.flags.neckSideBended, false);
+  assert.ok(res.angles.neckSideBendDeg < 5);
+});
+
+test('90 deg forward trunk bend with minor lateral offset does not spike trunkSideBendDeg', () => {
+  const bent90Offset = makeLandmarks({
+    [POSE_INDEX.NOSE]: { x: 0.02, y: 0.08, z: -0.76 },
+    [POSE_INDEX.LEFT_EAR]: { x: 0.10, y: 0.0, z: -0.74 },
+    [POSE_INDEX.RIGHT_EAR]: { x: -0.06, y: 0.0, z: -0.74 },
+    [POSE_INDEX.LEFT_SHOULDER]: { x: 0.22, y: 0.0, z: -0.55 },
+    [POSE_INDEX.RIGHT_SHOULDER]: { x: -0.18, y: 0.0, z: -0.55 },
+    [POSE_INDEX.LEFT_ELBOW]: { x: 0.22, y: 0.30, z: -0.55 },
+    [POSE_INDEX.RIGHT_ELBOW]: { x: -0.18, y: 0.30, z: -0.55 },
+    [POSE_INDEX.LEFT_HIP]: { x: 0.12, y: 0.0, z: 0.0 },
+    [POSE_INDEX.RIGHT_HIP]: { x: -0.12, y: 0.0, z: 0.0 },
+  });
+
+  const res = calculateRULAScore(bent90Offset, 'right', { worldLandmarks: bent90Offset });
+  assert.equal(res.flags.trunkSideBended, false);
+  assert.ok(res.angles.trunkSideBendDeg < 5, `expected <5 deg, got ${res.angles.trunkSideBendDeg}`);
+});
+
+test('Seated webcam view (hips occluded) still detects shoulder shrug and neck extension', () => {
+  const upperBody = structuredClone(neutralPose);
+  upperBody[POSE_INDEX.LEFT_HIP].visibility = 0.1;
+  upperBody[POSE_INDEX.RIGHT_HIP].visibility = 0.1;
+  upperBody[POSE_INDEX.RIGHT_SHOULDER].y -= 0.09; // shrug right shoulder
+  upperBody[POSE_INDEX.NOSE] = { x: 0, y: -0.79, z: -0.09, visibility: 0.99 }; // looking up (~22 deg ext)
+
+  const rula = calculateRULAScore(upperBody, 'right', { worldLandmarks: upperBody });
+  assert.equal(rula.flags.shoulderRaised, true);
+  assert.ok(rula.angles.neckFlexionDeg < -5, `expected <-5 deg, got ${rula.angles.neckFlexionDeg}`);
+  assert.equal(rula.details.neck, 4);
+
+  const reba = calculateREBAScore(upperBody, 'right', { worldLandmarks: upperBody });
+  assert.equal(reba.details.neck, 2);
+});
+
+

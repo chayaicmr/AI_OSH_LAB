@@ -72,18 +72,20 @@ function createStepElement(step, prefix) {
         displaySpan.textContent = step.value;
         controlDiv.appendChild(displaySpan);
     } else {
-        // Select Input
-        const select = document.createElement('select');
-        select.id = `${prefix}-step-${step.id}`;
-        select.name = `${prefix}-step-${step.id}`;
+        // Select Input (optional when step only uses checkboxes)
+        if (Array.isArray(step.options) && step.options.length > 0) {
+            const select = document.createElement('select');
+            select.id = `${prefix}-step-${step.id}`;
+            select.name = `${prefix}-step-${step.id}`;
 
-        step.options.forEach(opt => {
-            const option = document.createElement('option');
-            option.value = opt.value;
-            option.textContent = opt.text;
-            select.appendChild(option);
-        });
-        controlDiv.appendChild(select);
+            step.options.forEach(opt => {
+                const option = document.createElement('option');
+                option.value = opt.value;
+                option.textContent = opt.text;
+                select.appendChild(option);
+            });
+            controlDiv.appendChild(select);
+        }
 
         // Adjustments (Checkboxes)
         if (step.adjustments) {
