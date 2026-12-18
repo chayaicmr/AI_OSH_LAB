@@ -6,9 +6,9 @@ const RIGHT_EYE_INDICES = [33, 160, 159, 158, 133, 153, 145, 144];
 // MediaPipe FaceMesh eyelid margins never collapse to 0 on closure (closed EAR ~0.10-0.16, droopy ~0.17-0.21).
 // Ratios are calibrated relative to the user's open-eye baseline EAR.
 const SENSITIVITY_MAP = {
-    low: { closeRatio: 0.72, openRatio: 0.80 },
-    normal: { closeRatio: 0.78, openRatio: 0.85 },
-    high: { closeRatio: 0.84, openRatio: 0.90 }
+    low: { closeRatio: 0.66, openRatio: 0.75 },
+    normal: { closeRatio: 0.72, openRatio: 0.80 },
+    high: { closeRatio: 0.78, openRatio: 0.85 }
 };
 
 function distance2DAspect(p1, p2, aspectRatio = 1) {
@@ -76,13 +76,13 @@ function buildEnhancementLUT({ gamma, blackPoint, whitePoint }) {
 }
 
 /**
- * Computes a robust open-eye baseline EAR from calibration samples (75th percentile, clamped).
+ * Computes a robust open-eye baseline EAR from calibration samples (60th percentile, clamped).
  */
 function computeBaselineEAR(samples) {
-    const valid = samples.filter((v) => v >= 0.19 && v <= 0.50).sort((a, b) => a - b);
-    if (valid.length === 0) return 0.29;
-    const rawBase = valid[Math.floor(valid.length * 0.75)];
-    return Math.max(0.22, Math.min(0.42, rawBase));
+    const valid = samples.filter((v) => v >= 0.14 && v <= 0.50).sort((a, b) => a - b);
+    if (valid.length === 0) return 0.28;
+    const rawBase = valid[Math.floor((valid.length - 1) * 0.60)];
+    return Math.max(0.16, Math.min(0.42, rawBase));
 }
 
 /**
@@ -90,7 +90,7 @@ function computeBaselineEAR(samples) {
  */
 function evaluateEyeClosure({ ear, baselineEAR, currentlyClosed, sensitivity = 'normal' }) {
     const ratios = SENSITIVITY_MAP[sensitivity] || SENSITIVITY_MAP.normal;
-    const base = baselineEAR >= 0.20 ? baselineEAR : 0.29;
+    const base = baselineEAR >= 0.14 ? baselineEAR : 0.28;
     const closeThreshold = base * ratios.closeRatio;
     const openThreshold = base * ratios.openRatio;
 
@@ -99,7 +99,7 @@ function evaluateEyeClosure({ ear, baselineEAR, currentlyClosed, sensitivity = '
 }
 
 /**
- * Computes rolling 60-second Blink Rate (bpm) and PERCLOS (% closed over last 60s).
+ * Computes rolling 60-second Blink Rate (bpm) and time-weighted PERCLOS (% closed over last 60s).
  * Requires >= 10s of post-calibration data before flagging PERCLOS fatigue.
  */
 function computeRollingMetrics(blinkTimestamps, closureSamples, nowMs, monitoringStartMs) {
@@ -109,12 +109,18 @@ function computeRollingMetrics(blinkTimestamps, closureSamples, nowMs, monitorin
 
     const elapsedSec = Math.max(1, (nowMs - monitoringStartMs) / 1000);
     const windowSec = Math.min(60, elapsedSec);
-    const bpm = elapsedSec >= 8 ? Math.round((activeBlinks.length / windowSec) * 60) : activeBlinks.length;
+    const bpm = elapsedSec >= 5 ? Math.round((activeBlinks.length / windowSec) * 60) : null;
 
     let perclos = 0;
     if (activeSamples.length >= 10 && elapsedSec >= 10) {
-        const closedCount = activeSamples.reduce((acc, s) => acc + (s.closed ? 1 : 0), 0);
-        perclos = Math.round((closedCount / activeSamples.length) * 100);
+        let totalMs = 0;
+        let closedMs = 0;
+        for (let i = 1; i < activeSamples.length; i++) {
+            const dt = Math.min(500, Math.max(1, activeSamples[i].t - activeSamples[i - 1].t));
+            totalMs += dt;
+            if (activeSamples[i].closed) closedMs += dt;
+        }
+        perclos = totalMs > 0 ? Math.round((closedMs / totalMs) * 100) : 0;
     }
 
     return { activeBlinks, activeSamples, bpm, perclos, elapsedSec };
@@ -174,7 +180,10 @@ if (typeof document !== 'undefined') {
     let metricsStartMs = 0; // Starts AFTER calibration completes
 
     let eyesClosedStartTime = 0;
-    let lastClosedSeenTime = 0;
+    let pendingReopenStartTime = 0;
+    let lastOpenTransitionTime = 0;
+    let lastBlinkRecordedTime = 0;
+    let lastPerclosBeepTime = 0;
     let isEyesClosed = false;
     let smoothedEAR = null;
     let baselineEAR = 0;
@@ -184,9 +193,12 @@ if (typeof document !== 'undefined') {
     let closureSamples = [];
     let lastFaceSeenMs = 0;
     let emaLuma = 128;
+    let consecutiveFrameErrors = 0;
+    let isFaceMeshInitialized = false;
 
-    const OPEN_FLICKER_GRACE_MS = 180; // Avoid resetting sluggish closure on 1-2 frame jitter
+    const OPEN_FLICKER_GRACE_MS = 220; // Preserve drowsy timer across brief eyelid flutter
     const PERCLOS_ALERT_THRESHOLD = 28; // Sustained sluggishness alert threshold (%)
+    const PERCLOS_BEEP_COOLDOWN_MS = 20000;
 
     // Audio
     let audioCtx = null;
@@ -211,13 +223,39 @@ if (typeof document !== 'undefined') {
         }
     }
 
+    function showBanner(text, isWarningOnly = false) {
+        if (!drowsyBanner) return;
+        drowsyBanner.textContent = text;
+        drowsyBanner.classList.toggle('banner-warn', isWarningOnly);
+        drowsyBanner.classList.remove('hidden');
+    }
+
+    function hideBanner() {
+        if (!drowsyBanner) return;
+        drowsyBanner.classList.add('hidden');
+        drowsyBanner.classList.remove('banner-warn');
+    }
+
+    function playWarningChime() {
+        if (muteToggle?.checked || alarmOscillator || !audioCtx) return;
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(660, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.22, audioCtx.currentTime + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.46);
+    }
+
     function startAlarm(reasonText = 'DROWSINESS ALERT — OPEN EYES TO SILENCE') {
         alertOverlay.classList.remove('hidden');
         alertOverlay.classList.add('active');
-        if (drowsyBanner) {
-            drowsyBanner.textContent = reasonText;
-            drowsyBanner.classList.remove('hidden');
-        }
+        showBanner(reasonText, false);
         videoContainer?.classList.add('state-alert');
 
         if (muteToggle?.checked || alarmOscillator || !audioCtx) return;
@@ -235,10 +273,10 @@ if (typeof document !== 'undefined') {
         alarmOscillator.start();
     }
 
-    function stopAlarm() {
+    function stopAlarm(keepBanner = false) {
         alertOverlay.classList.remove('active');
         alertOverlay.classList.add('hidden');
-        drowsyBanner?.classList.add('hidden');
+        if (!keepBanner) hideBanner();
         videoContainer?.classList.remove('state-alert');
 
         if (alarmOscillator) {
@@ -273,7 +311,10 @@ if (typeof document !== 'undefined') {
         smoothedEAR = null;
         isEyesClosed = false;
         eyesClosedStartTime = 0;
-        lastClosedSeenTime = 0;
+        pendingReopenStartTime = 0;
+        lastOpenTransitionTime = 0;
+        lastBlinkRecordedTime = 0;
+        lastPerclosBeepTime = 0;
         blinkTimestamps = [];
         closureSamples = [];
         metricsStartMs = Date.now();
@@ -412,14 +453,18 @@ if (typeof document !== 'undefined') {
 
             const leftEAR = compute6PointEAR(landmarks, LEFT_EYE_INDICES, aspectRatio);
             const rightEAR = compute6PointEAR(landmarks, RIGHT_EYE_INDICES, aspectRatio);
-            const rawEAR = (leftEAR + rightEAR) / 2;
+            const rawEAR = leftEAR > 0 && rightEAR > 0 ? (leftEAR + rightEAR) / 2 : Math.max(leftEAR, rightEAR);
+            if (rawEAR <= 0) {
+                canvasCtx.restore();
+                return;
+            }
             smoothedEAR = smoothedEAR === null ? rawEAR : smoothedEAR * 0.25 + rawEAR * 0.75;
             earValEl.innerText = smoothedEAR.toFixed(2);
 
             // Phase 1: Baseline Calibration (NO fatigue/PERCLOS recording during calibration!)
             if (baselineEAR === 0) {
                 calibrationAttemptFrames++;
-                if (rawEAR >= 0.19) {
+                if (rawEAR >= 0.14 && rawEAR <= 0.50) {
                     calibrationSamples.push(rawEAR);
                 }
                 if (calibrationSamples.length >= 20 || calibrationAttemptFrames >= 45) {
@@ -433,7 +478,7 @@ if (typeof document !== 'undefined') {
                     calibrationBanner.classList.remove('hidden');
                     const sensitivity = sensitivitySelect?.value || 'normal';
                     const previewRatio = (SENSITIVITY_MAP[sensitivity] || SENSITIVITY_MAP.normal).closeRatio;
-                    updateEarGauge(smoothedEAR, 0.29 * previewRatio, 0.29, false);
+                    updateEarGauge(smoothedEAR, 0.28 * previewRatio, 0.28, false);
                     canvasCtx.restore();
                     return;
                 }
@@ -455,9 +500,16 @@ if (typeof document !== 'undefined') {
             if (nextClosed) {
                 if (!isEyesClosed) {
                     isEyesClosed = true;
-                    eyesClosedStartTime = nowMs;
+                    if (
+                        pendingReopenStartTime > 0 &&
+                        nowMs - lastOpenTransitionTime <= OPEN_FLICKER_GRACE_MS
+                    ) {
+                        eyesClosedStartTime = pendingReopenStartTime;
+                    } else {
+                        eyesClosedStartTime = nowMs;
+                    }
+                    pendingReopenStartTime = 0;
                 }
-                lastClosedSeenTime = nowMs;
                 const timeClosed = nowMs - eyesClosedStartTime;
                 closedTimeEl.innerText = (timeClosed / 1000).toFixed(1);
 
@@ -470,24 +522,32 @@ if (typeof document !== 'undefined') {
                     startAlarm('DROWSINESS ALERT — OPEN EYES TO SILENCE');
                 }
             } else {
-                // Grace window prevents 1-2 frame eyelid flutter from resetting a sluggish closure timer
-                const sinceLastClosed = nowMs - lastClosedSeenTime;
-                if (isEyesClosed && sinceLastClosed < OPEN_FLICKER_GRACE_MS) {
-                    const timeClosed = nowMs - eyesClosedStartTime;
-                    closedTimeEl.innerText = (timeClosed / 1000).toFixed(1);
-                } else {
-                    if (isEyesClosed) {
-                        const closedDuration = lastClosedSeenTime - eyesClosedStartTime;
-                        if (closedDuration >= 45 && closedDuration <= 550) {
-                            blinkTimestamps.push(nowMs);
-                        }
-                        isEyesClosed = false;
-                        closedTimeEl.innerText = '0.0';
+                if (isEyesClosed) {
+                    const closedDuration = nowMs - eyesClosedStartTime;
+                    if (
+                        closedDuration >= 20 &&
+                        closedDuration <= 600 &&
+                        nowMs - lastBlinkRecordedTime >= 180
+                    ) {
+                        blinkTimestamps.push(nowMs);
+                        lastBlinkRecordedTime = nowMs;
                     }
-                    eyeStateEl.innerText = 'Open';
-                    eyeStateEl.className = 'value state-normal';
-                    eyeStateTile?.classList.remove('tile-danger', 'tile-warn');
+                    if (closedDuration >= 400) {
+                        // Preserve drowsy closure start across brief eyelid flutter
+                        pendingReopenStartTime = eyesClosedStartTime;
+                        lastOpenTransitionTime = nowMs;
+                    }
+                    isEyesClosed = false;
+                    closedTimeEl.innerText = '0.0';
+                } else if (
+                    pendingReopenStartTime > 0 &&
+                    nowMs - lastOpenTransitionTime > OPEN_FLICKER_GRACE_MS
+                ) {
+                    pendingReopenStartTime = 0;
                 }
+                eyeStateEl.innerText = 'Open';
+                eyeStateEl.className = 'value state-normal';
+                eyeStateTile?.classList.remove('tile-danger', 'tile-warn');
             }
 
             const rolling = computeRollingMetrics(
@@ -498,26 +558,31 @@ if (typeof document !== 'undefined') {
             );
             blinkTimestamps = rolling.activeBlinks;
             closureSamples = rolling.activeSamples;
-            blinkRateEl.innerText = rolling.bpm;
+            blinkRateEl.innerText = rolling.bpm === null ? '--' : rolling.bpm;
             perclosEl.innerText = rolling.perclos;
 
-            // Sustained sluggishness / PERCLOS drowsiness handling
-            if (rolling.perclos >= PERCLOS_ALERT_THRESHOLD) {
-                if (!isEyesClosed) {
-                    eyeStateEl.innerText = 'Drowsy!';
+            // Sustained sluggishness / PERCLOS handling (never latch continuous siren when eyes are open)
+            if (!isEyesClosed) {
+                if (rolling.perclos >= PERCLOS_ALERT_THRESHOLD) {
+                    eyeStateEl.innerText = 'Fatigued!';
                     eyeStateEl.className = 'value state-closed';
                     eyeStateTile?.classList.remove('tile-warn');
                     eyeStateTile?.classList.add('tile-danger');
+                    stopAlarm(true);
+                    showBanner(`HIGH FATIGUE RISK (PERCLOS ${rolling.perclos}%) — TAKE A BREAK`, true);
+                    if (nowMs - lastPerclosBeepTime >= PERCLOS_BEEP_COOLDOWN_MS) {
+                        lastPerclosBeepTime = nowMs;
+                        playWarningChime();
+                    }
+                } else if (rolling.perclos >= 15) {
+                    eyeStateEl.innerText = 'Fatigued';
+                    eyeStateEl.className = 'value state-warn';
+                    eyeStateTile?.classList.remove('tile-danger');
+                    eyeStateTile?.classList.add('tile-warn');
+                    stopAlarm();
+                } else {
+                    stopAlarm();
                 }
-                startAlarm(`SLUGGISH FATIGUE DETECTED (PERCLOS ${rolling.perclos}%)`);
-            } else if (rolling.perclos >= 15 && !isEyesClosed) {
-                eyeStateEl.innerText = 'Fatigued';
-                eyeStateEl.className = 'value state-warn';
-                eyeStateTile?.classList.remove('tile-danger');
-                eyeStateTile?.classList.add('tile-warn');
-                stopAlarm();
-            } else if (!isEyesClosed) {
-                stopAlarm();
             }
         } else if (nowMs - lastFaceSeenMs > 1500) {
             statusDot.classList.remove('active');
@@ -525,8 +590,12 @@ if (typeof document !== 'undefined') {
             statusText.innerText = 'Face Not Detected — Check Light/Angle';
             stopAlarm();
             isEyesClosed = false;
+            smoothedEAR = null;
+            pendingReopenStartTime = 0;
             closedTimeEl.innerText = '0.0';
             earValEl.innerText = '--';
+            eyeStateEl.innerText = 'No Face';
+            eyeStateEl.className = 'value state-warn';
             eyeStateTile?.classList.remove('tile-danger', 'tile-warn');
             if (earFillEl) earFillEl.style.width = '0%';
         }
@@ -534,25 +603,40 @@ if (typeof document !== 'undefined') {
         canvasCtx.restore();
     }
 
-    const faceMesh = new FaceMesh({
-        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
-    });
-    faceMesh.setOptions({
-        maxNumFaces: 1,
-        refineLandmarks: true,
-        minDetectionConfidence: 0.4,
-        minTrackingConfidence: 0.4
-    });
-    faceMesh.onResults(onResults);
+    let faceMesh = null;
+    function getFaceMeshInstance() {
+        if (faceMesh) return faceMesh;
+        if (typeof FaceMesh === 'undefined') {
+            throw new Error('MediaPipe FaceMesh failed to load. Please check your internet connection.');
+        }
+        faceMesh = new FaceMesh({
+            locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`
+        });
+        faceMesh.setOptions({
+            maxNumFaces: 1,
+            refineLandmarks: true,
+            minDetectionConfidence: 0.4,
+            minTrackingConfidence: 0.4
+        });
+        faceMesh.onResults(onResults);
+        return faceMesh;
+    }
 
     async function processCurrentFrame() {
-        if (!isMonitoring || isSending || videoElement.readyState < 2) return;
+        if (!isMonitoring || isSending || videoElement.readyState < 2 || !faceMesh) return;
         isSending = true;
         try {
             const source = prepareFrameForFaceMesh();
             await faceMesh.send({ image: source });
+            consecutiveFrameErrors = 0;
         } catch (err) {
+            consecutiveFrameErrors++;
             console.error('FaceMesh frame error:', err);
+            if (consecutiveFrameErrors >= 5) {
+                statusDot.classList.remove('active');
+                statusDot.classList.add('warn');
+                statusText.innerText = 'AI Model Error — Try Reloading Page';
+            }
         } finally {
             isSending = false;
         }
@@ -595,14 +679,29 @@ if (typeof document !== 'undefined') {
             mediaStream = null;
         }
         videoElement.srcObject = null;
+        canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
 
         isEyesClosed = false;
+        smoothedEAR = null;
+        pendingReopenStartTime = 0;
+        lastOpenTransitionTime = 0;
+        lastBlinkRecordedTime = 0;
+        lastPerclosBeepTime = 0;
+        consecutiveFrameErrors = 0;
         idleOverlay?.classList.remove('hidden');
         sessionTimerEl?.classList.add('hidden');
         calibrationBanner.classList.add('hidden');
         lowLightPill.classList.add('hidden');
         recalibrateBtn.classList.add('hidden');
         eyeStateTile?.classList.remove('tile-danger', 'tile-warn');
+        eyeStateEl.innerText = 'Open';
+        eyeStateEl.className = 'value state-normal';
+        earValEl.innerText = '--';
+        baselineValEl.innerText = '--';
+        lumaValEl.innerText = '--';
+        blinkRateEl.innerText = '--';
+        closedTimeEl.innerText = '0.0';
+        perclosEl.innerText = '0';
         if (earFillEl) earFillEl.style.width = '0%';
         if (lumaBadgeEl) {
             lumaBadgeEl.innerText = 'Standby';
@@ -613,6 +712,29 @@ if (typeof document !== 'undefined') {
         startBtn.innerText = 'Start Monitoring';
         startBtn.classList.remove('stop-mode');
         startBtn.disabled = false;
+    }
+
+    function waitForVideoReady(video, timeoutMs = 2500) {
+        if (video.readyState >= 2 && video.videoWidth > 0) {
+            return Promise.resolve();
+        }
+        return new Promise((resolve) => {
+            let done = false;
+            const finish = () => {
+                if (done) return;
+                done = true;
+                video.removeEventListener('loadeddata', onReady);
+                video.removeEventListener('canplay', onReady);
+                clearTimeout(timer);
+                resolve();
+            };
+            const onReady = () => {
+                if (video.videoWidth > 0) finish();
+            };
+            const timer = setTimeout(finish, timeoutMs);
+            video.addEventListener('loadeddata', onReady);
+            video.addEventListener('canplay', onReady);
+        });
     }
 
     overlayStartBtn?.addEventListener('click', () => startBtn.click());
@@ -632,6 +754,8 @@ if (typeof document !== 'undefined') {
                 throw new Error('Camera API not supported in this browser.');
             }
 
+            const mesh = getFaceMeshInstance();
+
             mediaStream = await navigator.mediaDevices.getUserMedia({
                 video: {
                     facingMode: 'user',
@@ -643,6 +767,14 @@ if (typeof document !== 'undefined') {
 
             videoElement.srcObject = mediaStream;
             await videoElement.play();
+            await waitForVideoReady(videoElement);
+
+            if (!isFaceMeshInitialized && typeof mesh.initialize === 'function') {
+                startBtn.innerText = 'Loading AI Model...';
+                statusText.innerText = 'Loading AI Model...';
+                await mesh.initialize();
+                isFaceMeshInitialized = true;
+            }
 
             isMonitoring = true;
             sessionStartMs = Date.now();

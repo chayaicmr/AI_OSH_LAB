@@ -48,6 +48,29 @@ body {
     width: 100%;
 }
 
+.lab-title {
+    font-size: clamp(2.1rem, 4.5vw, 3.2rem);
+    font-weight: 800;
+    margin: 0;
+    color: #f8fafc;
+    background: none;
+    -webkit-background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+    letter-spacing: -0.02em;
+}
+
+.lab-title .accent {
+    color: var(--accent-color);
+    -webkit-text-fill-color: var(--accent-color);
+    text-shadow: 0 0 20px var(--accent-glow);
+}
+
+.lab-subtitle {
+    color: #cbd5e1;
+    font-size: 1.05rem;
+    margin-top: 0.5rem;
+}
+
 .accent {
     color: var(--accent-color);
     text-shadow: 0 0 20px var(--accent-glow);
@@ -112,7 +135,11 @@ body {
 }
 
 .input_video {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
 }
 
 .output_canvas {
@@ -207,7 +234,7 @@ body {
     align-items: center;
     justify-content: center;
     text-align: center;
-    padding: 1.5rem;
+    padding: 3.4rem 1.5rem 1.5rem;
     gap: 0.75rem;
     background: radial-gradient(circle at center, rgba(0, 243, 255, 0.06) 0%, rgba(5, 7, 12, 0.92) 72%);
 }
@@ -304,6 +331,13 @@ body {
     max-width: calc(100% - 1.5rem);
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.drowsy-banner.banner-warn {
+    background: rgba(161, 98, 7, 0.92);
+    border-color: #facc15;
+    color: #fefce8;
+    box-shadow: 0 0 22px rgba(250, 204, 21, 0.45);
 }
 
 .calibration-banner {
