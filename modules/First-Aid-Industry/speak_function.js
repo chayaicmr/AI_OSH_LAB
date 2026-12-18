@@ -32,9 +32,13 @@
     sat: { name: 'ᱥᱟᱱᱛᱟᱲᱤ (Santali)', bcp47: 'sat-IN', alt: ['hi-IN', 'bn-IN'] }
   };
 
+  const BUNDLED_STUDIO_LANGS = new Set(['en', 'hi', 'bn', 'gu', 'mr', 'ta', 'te', 'kn', 'ml', 'ur']);
+
   const state = {
     manifest: { languages: {}, sources: {}, files: {} },
     manifestLoaded: false,
+    manifestFromFetch: false,
+    manifestPromise: null,
     voices: [],
     rate: 0.9,
     mode: 'idle',        // 'idle' | 'playing' | 'paused'
@@ -59,26 +63,47 @@
     window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
   }
 
-  // Load optional pre-generated audio manifest
+  // Load optional pre-generated audio manifest (deduplicated)
   function loadManifest() {
     if (state.manifestLoaded) return Promise.resolve(state.manifest);
-    return fetch('audio/manifest.json', { cache: 'no-cache' })
-      .then((res) => (res.ok ? res.json() : { languages: {}, files: {} }))
+    if (state.manifestPromise) return state.manifestPromise;
+
+    state.manifestPromise = fetch('audio/manifest.json', { cache: 'no-cache' })
+      .then((res) => {
+        if (!res.ok) throw new Error('Manifest HTTP ' + res.status);
+        return res.json();
+      })
       .then((json) => {
         state.manifest = {
           languages: json && typeof json.languages === 'object' ? json.languages : {},
           sources: json && typeof json.sources === 'object' ? json.sources : {},
           files: json && typeof json.files === 'object' ? json.files : {}
         };
+        state.manifestFromFetch = true;
         state.manifestLoaded = true;
         return state.manifest;
       })
       .catch(() => {
+        // Fallback when opened via file:// or when manifest fetch fails
+        state.manifestFromFetch = false;
         state.manifestLoaded = true;
         return state.manifest;
       });
+
+    return state.manifestPromise;
   }
   loadManifest();
+
+  function getStudioAudioPath(langCode, cardId) {
+    const id = String(cardId);
+    const langFiles = state.manifest.files && state.manifest.files[langCode];
+    if (langFiles && langFiles[id]) return langFiles[id];
+    const numId = Number(id);
+    if (!state.manifestFromFetch && BUNDLED_STUDIO_LANGS.has(langCode) && Number.isInteger(numId) && numId >= 1 && numId <= 38) {
+      return `audio/${langCode}/${numId}.mp3`;
+    }
+    return null;
+  }
 
   // Strip emojis / pictographs / excess symbols so TTS reads clean natural text
   function cleanTextForSpeech(text) {
@@ -427,8 +452,7 @@
 
   // Primary playback: Pre-generated Bhashini TTS audio file from audio/manifest.json
   function tryPlayPreRecordedAudio(card, cardId, langCode, token) {
-    const langFiles = state.manifest.files && state.manifest.files[langCode];
-    const relPath = langFiles && (langFiles[String(cardId)] || langFiles[cardId]);
+    const relPath = getStudioAudioPath(langCode, cardId);
     if (!relPath) {
       return false;
     }
@@ -442,6 +466,17 @@
     state.engine = 'audio';
     state.mode = 'playing';
     state.currentCardId = cardId;
+
+    let fellBack = false;
+    function fallbackToTTS(statusMsg) {
+      if (fellBack || token !== state.runToken) return;
+      fellBack = true;
+      state.currentAudio = null;
+      startTTSFallback(card, cardId, langCode, token);
+      if (statusMsg) {
+        setStatus(card, statusMsg, 'warn');
+      }
+    }
 
     card.classList.add('card-speaking');
     updateButtons(card);
@@ -460,19 +495,14 @@
     });
 
     audio.addEventListener('error', () => {
-      if (token !== state.runToken) return;
       // Seamless fallback to Web Speech API if file is missing/offline
-      state.currentAudio = null;
-      startTTSFallback(card, cardId, langCode, token);
-      setStatus(card, `Studio audio unavailable — using device voice (${meta.name})`, 'warn');
+      fallbackToTTS(`Studio audio unavailable — using device voice (${meta.name})`);
     });
 
     const playPromise = audio.play();
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch(() => {
-        if (token !== state.runToken) return;
-        state.currentAudio = null;
-        startTTSFallback(card, cardId, langCode, token);
+        fallbackToTTS(`Studio audio unavailable — using device voice (${meta.name})`);
       });
     }
 
@@ -539,12 +569,7 @@
       const detected = detectCardLanguage(card);
       const meta = LANG_META[detected] || LANG_META.en;
       const cid = card.dataset.cardId || String(state.currentCardId || '');
-      const hasStudio = Boolean(
-        state.manifest.files &&
-        state.manifest.files[detected] &&
-        cid &&
-        state.manifest.files[detected][cid]
-      );
+      const hasStudio = Boolean(cid && getStudioAudioPath(detected, cid));
       setStatus(
         card,
         hasStudio ? `Ready: Studio audio (${meta.name})` : `Ready: Device voice (${meta.name})`,
@@ -597,11 +622,7 @@
     loadManifest().then(() => {
       const detected = detectCardLanguage(card);
       const meta = LANG_META[detected] || LANG_META.en;
-      const hasStudio = Boolean(
-        state.manifest.files &&
-        state.manifest.files[detected] &&
-        state.manifest.files[detected][String(cardId)]
-      );
+      const hasStudio = Boolean(getStudioAudioPath(detected, cardId));
       if (state.mode === 'idle') {
         setStatus(
           card,
