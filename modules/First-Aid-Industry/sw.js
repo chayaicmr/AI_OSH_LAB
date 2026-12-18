@@ -1,9 +1,11 @@
-const CACHE_NAME = 'first-aid-v5';
+const CACHE_NAME = 'first-aid-v8';
 const ASSETS = [
     './',
     './index.html',
     './style.css',
+    './speak_function.js',
     './script.js',
+    './audio/manifest.json',
     './manifest.json',
     './icon-192.png',
     './icon-512.png'

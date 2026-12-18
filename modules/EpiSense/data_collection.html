@@ -1132,13 +1132,37 @@
                 preferCanvas: true
             }).setView([22.5937, 80.9629], 5);
 
-            // Dark Mode Tiles with CORS support
-            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            // Dark Mode Tiles with CORS support + ISRO Bhuvan (Govt. of India) WMS option
+            const cartoDark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
                 attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
                 subdomains: 'abcd',
                 maxZoom: 20,
                 crossOrigin: true
             }).addTo(map);
+
+            const bhuvanBase = L.tileLayer.wms('https://bhuvan-vec1.nrsc.gov.in/bhuvan/wms', {
+                layers: 'india3',
+                format: 'image/jpeg',
+                transparent: false,
+                version: '1.1.1',
+                maxZoom: 18,
+                attribution: 'Map data &copy; <a href="https://bhuvan.nrsc.gov.in" target="_blank" rel="noopener">ISRO / NRSC Bhuvan</a>'
+            });
+
+            const bhuvanAdmin = L.tileLayer.wms('https://bhuvan-vec1.nrsc.gov.in/bhuvan/wms', {
+                layers: 'basemap:admin_group',
+                format: 'image/png',
+                transparent: true,
+                version: '1.1.1',
+                maxZoom: 18,
+                attribution: '&copy; ISRO / NRSC Bhuvan'
+            });
+
+            L.control.layers(
+                { 'CartoDB Dark': cartoDark, 'ISRO Bhuvan (India Base)': bhuvanBase },
+                { 'ISRO Bhuvan Admin Boundaries': bhuvanAdmin },
+                { position: 'topright' }
+            ).addTo(map);
 
             loadIndiaBoundaries();
         }
