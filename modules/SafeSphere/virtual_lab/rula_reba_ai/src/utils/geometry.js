@@ -268,10 +268,19 @@ export const extractErgonomicMetrics = (
     isPointVisible(points, idxIndex, visibilityThreshold);
 
   const upperArmVec = sub(elbow, shoulder);
-  // Signed sagittal upper arm angle: + forward flexion, - backward extension
-  const upperArmFlexionDeg = upperArmVisible
-    ? deg(Math.atan2(dot(upperArmVec, trunkForward), dot(upperArmVec, trunkDown)))
-    : 0;
+  // Signed sagittal upper arm angle: + forward flexion, - backward extension.
+  // When raised above horizontal (dot(trunkDown) < 0), use total elevation from trunkDown
+  // so overhead/abducted postures do not wrap across +-180 deg into negative extension.
+  let upperArmFlexionDeg = 0;
+  if (upperArmVisible) {
+    const armDown = dot(upperArmVec, trunkDown);
+    const armFwd = dot(upperArmVec, trunkForward);
+    if (armDown < 0) {
+      upperArmFlexionDeg = vectorAngleDeg(upperArmVec, trunkDown);
+    } else {
+      upperArmFlexionDeg = deg(Math.atan2(armFwd, armDown));
+    }
+  }
 
   // Outward direction from midline for selected arm
   const outwardDir = isRight ? scale(trunkRightToLeft, -1) : trunkRightToLeft;

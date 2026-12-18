@@ -19,8 +19,10 @@ const CameraInput = ({ mode = 'rula' }) => {
   const poseRef = useRef(null);
   const isSendingRef = useRef(false);
   const isMountedRef = useRef(true);
+  const frameErrorCountRef = useRef(0);
 
   const [cameraReady, setCameraReady] = useState(false);
+  const [poseReady, setPoseReady] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const [taskOptions, setTaskOptions] = useState(DEFAULT_TASK_OPTIONS);
   const [result, setResult] = useState(null);
@@ -120,6 +122,9 @@ const CameraInput = ({ mode = 'rula' }) => {
         canvas.height = videoHeight;
       }
 
+      setPoseReady(true);
+      frameErrorCountRef.current = 0;
+
       const canvasCtx = canvas.getContext('2d');
       canvasCtx.save();
       canvasCtx.clearRect(0, 0, videoWidth, videoHeight);
@@ -199,6 +204,12 @@ const CameraInput = ({ mode = 'rula' }) => {
       } catch (err) {
         if (isMountedRef.current) {
           console.error('Pose frame error:', err);
+          frameErrorCountRef.current += 1;
+          if (frameErrorCountRef.current >= 5) {
+            setCameraError(
+              'AI Pose model failed to initialize or process frames. Check network access and reload.'
+            );
+          }
         }
       } finally {
         isSendingRef.current = false;
@@ -234,8 +245,12 @@ const CameraInput = ({ mode = 'rula' }) => {
 
       <div className="analysis-grid">
         <div className="video-stage glass-panel">
-          {!cameraReady && !cameraError && (
-            <div className="stage-placeholder">Loading Camera &amp; AI Pose Model...</div>
+          {!cameraError && (!cameraReady || !poseReady) && (
+            <div className="stage-placeholder">
+              {!cameraReady
+                ? 'Loading Camera & AI Pose Model...'
+                : 'Initializing AI Pose Model...'}
+            </div>
           )}
           {cameraError && (
             <div className="stage-placeholder text-danger">
@@ -245,7 +260,7 @@ const CameraInput = ({ mode = 'rula' }) => {
           )}
           <Webcam
             ref={webcamRef}
-            className="hidden"
+            className="offscreen-media"
             width={1280}
             height={720}
             videoConstraints={{ facingMode: 'user', width: 1280, height: 720 }}

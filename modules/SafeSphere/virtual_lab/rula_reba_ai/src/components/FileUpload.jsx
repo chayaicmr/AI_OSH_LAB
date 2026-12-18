@@ -48,7 +48,12 @@ const FileUpload = ({ mode = 'rula' }) => {
 
   useEffect(() => {
     modeRef.current = mode;
-  }, [mode]);
+    trackerRef.current.reset();
+    setVideoReport(null);
+    if (isVideo) {
+      setTemporalStats(null);
+    }
+  }, [mode, isVideo]);
 
   useEffect(() => {
     taskOptionsRef.current = taskOptions;
@@ -93,11 +98,28 @@ const FileUpload = ({ mode = 'rula' }) => {
     };
   }, [preview]);
 
-  const sendToPose = useCallback(async (mediaElement) => {
+  const sendToPose = useCallback(async (mediaElement, timeoutMs = 20000) => {
     if (!poseRef.current) throw new Error('Pose engine is not initialized.');
     return new Promise((resolve, reject) => {
-      posePromiseResolveRef.current = resolve;
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        posePromiseResolveRef.current = null;
+        reject(new Error('AI pose processing timed out. Please check your network and retry.'));
+      }, timeoutMs);
+
+      posePromiseResolveRef.current = (results) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(results);
+      };
+
       poseRef.current.send({ image: mediaElement }).catch((err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
         posePromiseResolveRef.current = null;
         reject(err);
       });
@@ -329,10 +351,35 @@ const FileUpload = ({ mode = 'rula' }) => {
     }
   };
 
+  const seekVideoTo = useCallback((video, timeSec) => {
+    const duration = Number.isFinite(video.duration) ? video.duration : timeSec;
+    const target = Math.max(0, Math.min(duration, timeSec));
+    if (Math.abs(video.currentTime - target) < 0.01 && video.readyState >= 2) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        video.removeEventListener('seeked', finish);
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(finish, 1500);
+      video.addEventListener('seeked', finish, { once: true });
+      video.currentTime = target;
+    });
+  }, []);
+
   // Full frame-by-frame scan across the entire video duration
   const scanFullVideo = async () => {
     const video = videoRef.current;
-    if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return;
+    if (!video) return;
+    if (!Number.isFinite(video.duration) || video.duration <= 0) {
+      setErrorMsg('Video duration could not be determined for scanning. Try "Play & Analyze" instead.');
+      return;
+    }
 
     video.pause();
     setIsPlaying(false);
@@ -357,22 +404,12 @@ const FileUpload = ({ mode = 'rula' }) => {
     let scoreSum = 0;
     const levelCounts = {};
 
-    const seekTo = (timeSec) =>
-      new Promise((resolve) => {
-        const onSeeked = () => {
-          video.removeEventListener('seeked', onSeeked);
-          resolve();
-        };
-        video.addEventListener('seeked', onSeeked, { once: true });
-        video.currentTime = Math.min(duration, timeSec);
-      });
-
     try {
       for (let i = 0; i <= totalSteps; i++) {
         if (scanCancelledRef.current) break;
 
         const targetTime = Math.min(duration, i * stepSec);
-        await seekTo(targetTime);
+        await seekVideoTo(video, targetTime);
         if (scanCancelledRef.current) break;
 
         const results = await sendToPose(video);
@@ -430,16 +467,13 @@ const FileUpload = ({ mode = 'rula' }) => {
     if (!video || scanningVideo) return;
     video.pause();
     setIsPlaying(false);
-    const onSeeked = async () => {
-      try {
-        const results = await sendToPose(video);
-        drawAndScore(results, video.videoWidth, video.videoHeight, sec * 1000);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-    video.addEventListener('seeked', onSeeked, { once: true });
-    video.currentTime = sec;
+    try {
+      await seekVideoTo(video, sec);
+      const results = await sendToPose(video);
+      drawAndScore(results, video.videoWidth, video.videoHeight, sec * 1000);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   return (
@@ -479,7 +513,7 @@ const FileUpload = ({ mode = 'rula' }) => {
                   <video
                     ref={videoRef}
                     src={preview}
-                    className="hidden"
+                    className="offscreen-media"
                     playsInline
                     muted
                     onLoadedData={handleVideoLoadedData}
@@ -489,7 +523,7 @@ const FileUpload = ({ mode = 'rula' }) => {
                   <img
                     ref={imageRef}
                     src={preview}
-                    className="hidden"
+                    className="offscreen-media"
                     alt="Uploaded posture"
                     onLoad={handleImageLoad}
                   />
