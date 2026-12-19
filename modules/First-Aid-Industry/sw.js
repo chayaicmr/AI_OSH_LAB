@@ -1,4 +1,4 @@
-const CACHE_NAME = 'first-aid-v8';
+const CACHE_NAME = 'first-aid-v9';
 const ASSETS = [
     './',
     './index.html',
